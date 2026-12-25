@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
-import { CAKE_META, LAYERS, ASSEMBLY_STEPS } from './techcard-data.js?v=7';
+import { CAKE_META, LAYERS, ASSEMBLY_STEPS } from './techcard-data.js?v=26';
 import {
   globalSunDirView,
   upgradePastryScene,
@@ -11,8 +11,8 @@ import {
   createSpongeFoldScene,
   createSpongeBakeScene,
   createSpongeSliceScene,
-} from './process-scenes.js?v=25';
-import { createKeynotePromoDirector } from './promo-reel.js?v=25';
+} from './process-scenes.js?v=26';
+import { createKeynotePromoDirector } from './promo-reel.js?v=26';
 
 // ── Clean Monoline Atelier SVG Icons (Zero Cartoon Emojis) ──
 const ICONS = {
@@ -317,7 +317,7 @@ function prepareCakeExplosionTargets(group) {
 async function ensureCakeLoaded(need360 = false) {
   if (!cake270Loaded) {
     showLoader('Загрузка 19-уровневой 3D-архитектуры «Малиновый Рафаэлло»…');
-    const g270 = await gltfLoader.loadAsync('../glb_ultra/full_cake_canonical_270.glb');
+    const g270 = await gltfLoader.loadAsync('../glb_ultra/full_cake_canonical_270.glb?v=26');
     cake270Group = upgradePastryScene(g270, maxAniso, true);
     prepareCakeExplosionTargets(cake270Group);
     cakeRoot.add(cake270Group);
@@ -326,7 +326,7 @@ async function ensureCakeLoaded(need360 = false) {
   }
   if (need360 && !cake360Loaded) {
     showLoader('Загрузка цельного 360°-вида торта…');
-    const g360 = await gltfLoader.loadAsync('../glb_ultra/full_cake_canonical_360.glb');
+    const g360 = await gltfLoader.loadAsync('../glb_ultra/full_cake_canonical_360.glb?v=26');
     cake360Group = upgradePastryScene(g360, maxAniso, false);
     prepareCakeExplosionTargets(cake360Group);
     cakeRoot.add(cake360Group);

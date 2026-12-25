@@ -115,12 +115,12 @@ export const PROMO_CHAPTERS = [
 ];
 
 const CATALOG_CAKES = [
-  { id: 'snickers',  num: '01', file: '../glb_catalog/cat_02_snickers.glb',           title: 'Сникерс',            sub: 'карамель · арахис', tilt: -1.6 },
-  { id: 'straw',     num: '02', file: '../glb_catalog/cat_03_strawberry_coconut.glb', title: 'Клубника · Кокос',   sub: 'клубника · мусс',   tilt:  1.4 },
-  { id: 'forest',    num: '03', file: '../glb_catalog/cat_04_black_forest.glb',       title: 'Чёрный лес',         sub: 'шоколад · вишня',   tilt: -1.3 },
-  { id: 'medovik',   num: '04', file: '../glb_catalog/cat_05_medovik.glb',            title: 'Медовик',            sub: 'мёд · сметана',     tilt:  1.5 },
-  { id: 'lemon',     num: '05', file: '../glb_catalog/cat_06_lemon_vanilla.glb',      title: 'Лимон · Ваниль',     sub: 'ваниль · курд',     tilt: -1.4 },
-  { id: 'raffaello', num: '06', file: '../glb_catalog/cat_01_raffaello.glb',          title: 'Малиновый Рафаэлло', sub: 'малина · кокос',    tilt:  1.6 },
+  { id: 'snickers',  num: '01', file: '../glb_catalog/cat_02_snickers.glb?v=26',           title: 'Сникерс',            sub: 'карамель · арахис', tilt: -1.6 },
+  { id: 'straw',     num: '02', file: '../glb_catalog/cat_03_strawberry_coconut.glb?v=26', title: 'Клубника · Кокос',   sub: 'клубника · мусс',   tilt:  1.4 },
+  { id: 'forest',    num: '03', file: '../glb_catalog/cat_04_black_forest.glb?v=26',       title: 'Чёрный лес',         sub: 'шоколад · вишня',   tilt: -1.3 },
+  { id: 'medovik',   num: '04', file: '../glb_catalog/cat_05_medovik.glb?v=26',            title: 'Медовик',            sub: 'мёд · сметана',     tilt:  1.5 },
+  { id: 'lemon',     num: '05', file: '../glb_catalog/cat_06_lemon_vanilla.glb?v=26',      title: 'Лимон · Ваниль',     sub: 'ваниль · курд',     tilt: -1.4 },
+  { id: 'raffaello', num: '06', file: '../glb_catalog/cat_01_raffaello.glb?v=26',          title: 'Малиновый Рафаэлло', sub: 'малина · кокос',    tilt:  1.6 },
 ];
 
 const CIRCLE_STEPS = [
@@ -655,13 +655,13 @@ async function buildCatalog6CakesRig(gltfLoader, maxAniso) {
 async function buildContinuousHeroCakeRig(gltfLoader, maxAniso, upgradePastryScene) {
   const root = new THREE.Group();
   const partPaths = {
-    sponge: '../glb_parts/part_01_sponge_dry.glb',
-    pad: '../glb_parts/part_03_cream_pad.glb',
-    border: '../glb_parts/part_04_canonical_border.glb',
-    raff: '../glb_parts/part_05_raffaello_sausage.glb',
-    crunch: '../glb_parts/part_06_almond_crunch_v3.glb',
-    mousse: '../glb_parts/part_08_raspberry_mousse.glb',
-    confit: '../glb_parts/part_09_raspberry_confit.glb',
+    sponge: '../glb_parts/part_01_sponge_dry.glb?v=26',
+    pad: '../glb_parts/part_03_cream_pad.glb?v=26',
+    border: '../glb_parts/part_04_canonical_border.glb?v=26',
+    raff: '../glb_parts/part_05_raffaello_sausage.glb?v=26',
+    crunch: '../glb_parts/part_06_almond_crunch_v3.glb?v=26',
+    mousse: '../glb_parts/part_08_raspberry_mousse.glb?v=26',
+    confit: '../glb_parts/part_09_raspberry_confit.glb?v=26',
   };
 
   const keysList = Object.keys(partPaths);

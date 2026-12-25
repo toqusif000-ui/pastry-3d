@@ -647,8 +647,8 @@ export async function createSpongeIngredientsScene(gltfLoader, maxAniso, layer) 
 
   if (!cachedIngAssets) {
     const allUrls = [
-      '../glb_ingredients/patisserie_platform.glb?v=5',
-      '../glb_ingredients/ingredient_coaster.glb?v=5',
+      '../glb_ingredients/patisserie_platform.glb?v=26',
+      '../glb_ingredients/ingredient_coaster.glb?v=26',
       ...layer.ingredients.map((i) => i.file),
     ];
     const loadedAll = [];
@@ -811,7 +811,7 @@ export async function createSpongeWhipScene(gltfLoader, maxAniso) {
     uFoamPhase: { value: 0.0 },
   };
 
-  const gltf = await gltfLoader.loadAsync('../glb_processes/proc_02_whip_eggs_sugar.glb?v=6');
+  const gltf = await gltfLoader.loadAsync('../glb_processes/proc_02_whip_eggs_sugar.glb?v=26');
   const model = upgradeIngredientOrProcessScene(gltf, maxAniso, dyn);
 
   const byName = {};
@@ -1082,8 +1082,8 @@ export async function createSpongeFoldScene(gltfLoader, maxAniso) {
 
   if (!cachedFoldTextures) {
     const [foamTex, flourTex] = await Promise.all([
-      texLoader.loadAsync('../textures_ultra/processes_pbr/whipped_foam_albedo.png?v=4'),
-      texLoader.loadAsync('../textures_ultra/ingredients_pbr/fill_flour_albedo.png?v=4'),
+      texLoader.loadAsync('../textures_ultra/processes_pbr/whipped_foam_albedo.png?v=26'),
+      texLoader.loadAsync('../textures_ultra/ingredients_pbr/fill_flour_albedo.png?v=26'),
     ]);
     [foamTex, flourTex].forEach((tx) => {
       tx.colorSpace = THREE.SRGBColorSpace;
@@ -1103,7 +1103,7 @@ export async function createSpongeFoldScene(gltfLoader, maxAniso) {
     uFoldHomog: { value: 0.0 },
   };
 
-  const gltf = await gltfLoader.loadAsync('../glb_processes/proc_03_fold_batter_coconut.glb?v=5');
+  const gltf = await gltfLoader.loadAsync('../glb_processes/proc_03_fold_batter_coconut.glb?v=26');
   const model = upgradeIngredientOrProcessScene(gltf, maxAniso, dyn);
 
   const byName = {};
@@ -1506,7 +1506,7 @@ export async function createSpongeBakeScene(gltfLoader, maxAniso) {
     uRiseMorph: { value: 0.0 },
   };
 
-  const gltf = await gltfLoader.loadAsync('../glb_processes/proc_04_bake_170c.glb?v=5');
+  const gltf = await gltfLoader.loadAsync('../glb_processes/proc_04_bake_170c.glb?v=26');
   const model = upgradeIngredientOrProcessScene(gltf, maxAniso, dyn);
 
   const byName = {};
@@ -1627,7 +1627,7 @@ export async function createSpongeBakeScene(gltfLoader, maxAniso) {
 // ============================================================================
 export async function createSpongeSliceScene(gltfLoader, maxAniso) {
   const root = new THREE.Group();
-  const gltf = await gltfLoader.loadAsync('../glb_processes/proc_05_slice_4_layers.glb?v=5');
+  const gltf = await gltfLoader.loadAsync('../glb_processes/proc_05_slice_4_layers.glb?v=26');
   const model = upgradeIngredientOrProcessScene(gltf, maxAniso);
 
   const byName = {};

@@ -34,17 +34,17 @@ export const LAYERS = [
     cost: '64 ₽',
     accent: '#D8A45B',
     hasProcesses: true,
-    previewGlb: '../glb_parts/part_01_sponge_dry.glb',
+    previewGlb: '../glb_parts/part_01_sponge_dry.glb?v=26',
     summary: 'Четыре воздушных мелкопористых коржа со светлым сливочно-кокосовым мякишем. Выпекается одним высоким бисквитом в кольце Ø 14 × 10 см.',
     ingredients: [
-      { name: 'Яйца С1', amount: '110 г (2 шт)', color: '#E08E26', file: '../glb_ingredients/ing_01_eggs.glb?v=5' },
-      { name: 'Сахар мелкий', amount: '120 г', color: '#EAE4DA', file: '../glb_ingredients/ing_02_sugar.glb?v=5' },
-      { name: 'Молоко 2,5%', amount: '55 г', color: '#D8E3EC', file: '../glb_ingredients/ing_03_milk.glb?v=5' },
-      { name: 'Масло растительное', amount: '25 г', color: '#E6B43B', file: '../glb_ingredients/ing_04_vegetable_oil.glb?v=5' },
-      { name: 'Мука пшеничная', amount: '90 г', color: '#DFCBB0', file: '../glb_ingredients/ing_05_flour.glb?v=5' },
-      { name: 'Кокосовая стружка', amount: '13 г', color: '#B68346', file: '../glb_ingredients/ing_06_coconut_shreds.glb?v=5' },
-      { name: 'Разрыхлитель', amount: '2,7 г', color: '#C98A55', file: '../glb_ingredients/ing_07_baking_powder.glb?v=5' },
-      { name: 'Диоксид титана', amount: '1 г', color: '#F3F1ED', file: '../glb_ingredients/ing_08_titanium_dioxide.glb?v=5' },
+      { name: 'Яйца С1', amount: '110 г (2 шт)', color: '#E08E26', file: '../glb_ingredients/ing_01_eggs.glb?v=26' },
+      { name: 'Сахар мелкий', amount: '120 г', color: '#EAE4DA', file: '../glb_ingredients/ing_02_sugar.glb?v=26' },
+      { name: 'Молоко 2,5%', amount: '55 г', color: '#D8E3EC', file: '../glb_ingredients/ing_03_milk.glb?v=26' },
+      { name: 'Масло растительное', amount: '25 г', color: '#E6B43B', file: '../glb_ingredients/ing_04_vegetable_oil.glb?v=26' },
+      { name: 'Мука пшеничная', amount: '90 г', color: '#DFCBB0', file: '../glb_ingredients/ing_05_flour.glb?v=26' },
+      { name: 'Кокосовая стружка', amount: '13 г', color: '#B68346', file: '../glb_ingredients/ing_06_coconut_shreds.glb?v=26' },
+      { name: 'Разрыхлитель', amount: '2,7 г', color: '#C98A55', file: '../glb_ingredients/ing_07_baking_powder.glb?v=26' },
+      { name: 'Диоксид титана', amount: '1 г', color: '#F3F1ED', file: '../glb_ingredients/ing_08_titanium_dioxide.glb?v=26' },
     ],
     steps: [
       {
@@ -159,7 +159,7 @@ export const LAYERS = [
     cost: '256 ₽',
     accent: '#EFE7D6',
     hasProcesses: false,
-    previewGlb: '../glb_parts/part_05_raffaello_sausage.glb',
+    previewGlb: '../glb_parts/part_05_raffaello_sausage.glb?v=26',
     summary: 'Плотный сливочно-кокосовый ганаш на белом шоколаде, сливках 33%, сгущённом молоке и настоящих конфетах Raffaello. Отсаживается круглой змейкой.',
     ingredients: [
       { name: 'Белый шоколад', amount: '65 г', color: '#FAF0D7' },
@@ -186,7 +186,7 @@ export const LAYERS = [
     cost: '72 ₽',
     accent: '#C9965B',
     hasProcesses: false,
-    previewGlb: '../glb_parts/part_06_almond_crunch_v3.glb',
+    previewGlb: '../glb_parts/part_06_almond_crunch_v3.glb?v=26',
     summary: 'Крупно рубленный золотистый жареный миндаль, хрустящая вафельная крошка и кокосовая стружка, запечатанные в белый шоколад.',
     ingredients: [
       { name: 'Миндаль обжаренный', amount: '20 г', color: '#D9A066' },
@@ -210,7 +210,7 @@ export const LAYERS = [
     cost: '116 ₽',
     accent: '#DF7A94',
     hasProcesses: false,
-    previewGlb: '../glb_parts/part_08_raspberry_mousse.glb',
+    previewGlb: '../glb_parts/part_08_raspberry_mousse.glb?v=26',
     summary: 'Шелковистый воздушный мусс нежно-розового оттенка на малиновом пюре, белом шоколаде и полувзбитых сливках 33%.',
     ingredients: [
       { name: 'Сливки 33%', amount: '50 г', color: '#FFFDF5' },
@@ -234,7 +234,7 @@ export const LAYERS = [
     cost: '91 ₽',
     accent: '#9E1B3B',
     hasProcesses: false,
-    previewGlb: '../glb_parts/part_09_raspberry_confit.glb',
+    previewGlb: '../glb_parts/part_09_raspberry_confit.glb?v=26',
     summary: 'Глянцевое рубиновое конфи из малинового пюре на обратимом пектине NH — создаёт чистый кисло-ягодный контраст сливочным слоям.',
     ingredients: [
       { name: 'Пюре малины без косточки', amount: '100 г', color: '#B81B40' },
@@ -257,7 +257,7 @@ export const LAYERS = [
     cost: '464 ₽',
     accent: '#E8DFCE',
     hasProcesses: false,
-    previewGlb: '../glb_parts/part_04_canonical_border.glb',
+    previewGlb: '../glb_parts/part_04_canonical_border.glb?v=26',
     summary: 'Стабильный пластичный крем-чиз на кокосовом ганаше с белым шоколадом — держит геометрию единых удерживающих бортиков и тонких склеек.',
     ingredients: [
       { name: 'Творожный сыр Cremette', amount: '300 г', color: '#FFFDF8' },
@@ -282,7 +282,7 @@ export const LAYERS = [
     cost: '39 ₽',
     accent: '#DCD4C6',
     hasProcesses: false,
-    previewGlb: '../glb_parts/part_02_sponge_soaked.glb',
+    previewGlb: '../glb_parts/part_02_sponge_soaked.glb?v=26',
     summary: 'Деликатная молочно-кокосовая пропитка — раскрывает аромат стружки и сохраняет сочность бисквита после стабилизации.',
     ingredients: [
       { name: 'Кокосовое молоко', amount: '90 г', color: '#FCFCFA' },
