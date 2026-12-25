@@ -11,8 +11,8 @@ import {
   createSpongeFoldScene,
   createSpongeBakeScene,
   createSpongeSliceScene,
-} from './process-scenes.js?v=19';
-import { createKeynotePromoDirector } from './promo-reel.js?v=23';
+} from './process-scenes.js?v=25';
+import { createKeynotePromoDirector } from './promo-reel.js?v=25';
 
 // ── Clean Monoline Atelier SVG Icons (Zero Cartoon Emojis) ──
 const ICONS = {
@@ -66,7 +66,7 @@ const IS_COARSE_TOUCH = (typeof window !== 'undefined') && (
   (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
   (navigator.maxTouchPoints > 0 && window.innerWidth <= 1366)
 );
-const OPTIMAL_DPR = Math.min(window.devicePixelRatio || 1, IS_COARSE_TOUCH ? 1.30 : 1.65);
+const OPTIMAL_DPR = Math.min(window.devicePixelRatio || 1, IS_COARSE_TOUCH ? 1.15 : 1.60);
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -78,18 +78,18 @@ renderer.setPixelRatio(OPTIMAL_DPR);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.14;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = IS_COARSE_TOUCH ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = !IS_COARSE_TOUCH;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 canvasContainer.appendChild(renderer.domElement);
 
-const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), IS_COARSE_TOUCH ? 4 : 8);
+const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), IS_COARSE_TOUCH ? 2 : 8);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#f6f2eb');
 
 function createSunnyPatisserieEnv(pmremGen) {
   const s = new THREE.Scene();
-  s.background = new THREE.Color('#34302c');
+  s.background = new THREE.Color('#3e3934');
   const panel = (col, mult, pos, rot, w, h) => {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
@@ -99,11 +99,11 @@ function createSunnyPatisserieEnv(pmremGen) {
     m.rotation.set(...rot);
     s.add(m);
   };
-  panel('#fffdf9', 5.6, [-3.0, 4.2, 2.8], [Math.PI * 0.28, -Math.PI * 0.24, 0], 4.2, 3.0);
-  panel('#fff4e4', 4.2, [2.8, 2.8, -3.4], [-Math.PI * 0.20, Math.PI * 0.76, 0], 4.8, 1.8);
-  panel('#fdfcf8', 2.4, [4.4, 2.0, 1.8], [0, -Math.PI * 0.45, 0], 4.0, 3.0);
-  panel('#f6f0e6', 1.5, [0, -2.2, 0], [-Math.PI / 2, 0, 0], 12, 12);
-  return pmremGen.fromScene(s, 0.022).texture;
+  panel('#fffdf9', 3.4, [-3.0, 4.2, 2.8], [Math.PI * 0.28, -Math.PI * 0.24, 0], 4.4, 3.2);
+  panel('#fff4e4', 2.6, [2.8, 2.8, -3.4], [-Math.PI * 0.20, Math.PI * 0.76, 0], 4.8, 2.0);
+  panel('#fdfcf8', 1.8, [4.4, 2.0, 1.8], [0, -Math.PI * 0.45, 0], 4.2, 3.2);
+  panel('#f6f0e6', 1.2, [0, -2.2, 0], [-Math.PI / 2, 0, 0], 12, 12);
+  return pmremGen.fromScene(s, 0.025).texture;
 }
 
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -132,8 +132,8 @@ function updateCameraViewportOffset() {
   } else {
     // Tablet Portrait & Mobile: widen vertical FOV so full exploded 19-layer cake fits cleanly
     // inside the upper open 3D window above the bottom console & folio sheet!
-    camera.fov = 44;
-    const verticalShiftPx = Math.round(h * 0.215);
+    camera.fov = 48;
+    const verticalShiftPx = Math.round(h * 0.185);
     camera.setViewOffset(w, h, 0, verticalShiftPx, w, h);
   }
   camera.updateProjectionMatrix();
@@ -151,7 +151,7 @@ controls.minPolarAngle = 0.05;
 const KEY_POS = new THREE.Vector3(-0.42, 0.62, 0.38);
 const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.05);
 keyLight.position.copy(KEY_POS);
-keyLight.castShadow = true;
+keyLight.castShadow = !IS_COARSE_TOUCH;
 keyLight.shadow.mapSize.set(1024, 1024);
 keyLight.shadow.camera.near = 0.05;
 keyLight.shadow.camera.far = 6.0;
@@ -161,7 +161,7 @@ keyLight.shadow.camera.right = sd;
 keyLight.shadow.camera.top = sd;
 keyLight.shadow.camera.bottom = -sd;
 keyLight.shadow.bias = -0.0004;
-keyLight.shadow.radius = IS_COARSE_TOUCH ? 1 : 2.5;
+keyLight.shadow.radius = 2.5;
 scene.add(keyLight);
 
 const fillLight = new THREE.DirectionalLight(0xfdfcf8, 0.72);
@@ -175,12 +175,32 @@ scene.add(rimLight);
 const hemiLight = new THREE.HemisphereLight(0xfffcf7, 0xf2e4d4, 0.46);
 scene.add(hemiLight);
 
-const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.16 });
-shadowFloorMat.depthWrite = false;
-const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), shadowFloorMat);
-shadowFloor.rotation.x = -Math.PI / 2;
-shadowFloor.position.y = -0.0022;
-shadowFloor.receiveShadow = true;
+let shadowFloor;
+if (IS_COARSE_TOUCH) {
+  // Zero-cost soft radial contact shadow disc for 60 FPS tablet/mobile GPUs (eliminates full-scene shadow depth pass!)
+  const sc = document.createElement('canvas');
+  sc.width = 128;
+  sc.height = 128;
+  const sctx = sc.getContext('2d');
+  const sg = sctx.createRadialGradient(64, 64, 12, 64, 64, 62);
+  sg.addColorStop(0.0, 'rgba(38, 22, 18, 0.22)');
+  sg.addColorStop(0.55, 'rgba(38, 22, 18, 0.11)');
+  sg.addColorStop(1.0, 'rgba(38, 22, 18, 0.0)');
+  sctx.fillStyle = sg;
+  sctx.fillRect(0, 0, 128, 128);
+  const sTex = new THREE.CanvasTexture(sc);
+  const sMat = new THREE.MeshBasicMaterial({ map: sTex, transparent: true, depthWrite: false });
+  shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.46), sMat);
+  shadowFloor.rotation.x = -Math.PI / 2;
+  shadowFloor.position.set(0.012, -0.0022, 0.010);
+} else {
+  const shadowFloorMat = new THREE.ShadowMaterial({ opacity: 0.16 });
+  shadowFloorMat.depthWrite = false;
+  shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), shadowFloorMat);
+  shadowFloor.rotation.x = -Math.PI / 2;
+  shadowFloor.position.y = -0.0022;
+  shadowFloor.receiveShadow = true;
+}
 scene.add(shadowFloor);
 
 const cakeRoot = new THREE.Group();

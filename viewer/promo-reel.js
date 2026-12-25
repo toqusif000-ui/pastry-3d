@@ -1348,30 +1348,36 @@ export function createKeynotePromoDirector(ctx) {
     if (cake270Group) cake270Group.visible = true;
 
     ing.setProgress(1.0);
-    whip.setProgress(0.30);
-    fold.setProgress(0.55);
-    bake.setProgress(0.80);
-    slice.setProgress(0.65);
+    whip.setPromoProgress(0.35);
+    fold.setPromoProgress(0.55);
+    bake.setPromoProgress(0.80);
+    slice.setPromoProgress(0.50);
 
-    [catalog.root, heroCake.root, heroCake.dockedHolder, ing.root, whip.root, fold.root, bake.root, slice.root].forEach((r) => {
-      r.visible = true;
-      r.traverse((obj) => {
-        if (obj.isMesh && obj.material) {
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach((m) => {
-            ['map', 'normalMap', 'roughnessMap'].forEach((tk) => {
-              if (m[tk]) renderer.initTexture(m[tk]);
-            });
-          });
-        }
-      });
-    });
-
+    // Staggered 1-rig-per-frame GPU warm-up: prevents mobile WebKit GPU watchdog timeout & VRAM spike!
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const warmRigs = [
+      catalog.root,
+      heroCake.root,
+      heroCake.dockedHolder,
+      ing.root,
+      whip.root,
+      fold.root,
+      bake.root,
+      slice.root,
+      cakeRoot,
+    ];
+    warmRigs.forEach((r) => { r.visible = false; });
     camera.position.set(0, 0.3, 1.0);
     camera.lookAt(0, 0.06, 0);
-    renderer.compile(scene, camera);
-    renderer.render(scene, camera);
-    renderer.render(scene, camera);
+
+    for (let wi = 0; wi < warmRigs.length; wi++) {
+      const r = warmRigs[wi];
+      r.visible = true;
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+      r.visible = false;
+      await nextFrame();
+    }
 
     hideLoader();
   }
@@ -2267,7 +2273,7 @@ export function createKeynotePromoDirector(ctx) {
 
     savedDpr = renderer.getPixelRatio();
     const isCoarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCoarse ? 1.25 : 1.60));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCoarse ? 1.15 : 1.55));
     savedBg = scene.background;
     controls.enabled = false;
 
@@ -2316,7 +2322,7 @@ export function createKeynotePromoDirector(ctx) {
     const w = canvasContainer.clientWidth || window.innerWidth;
     const h = canvasContainer.clientHeight || window.innerHeight;
     camera.clearViewOffset();
-    camera.fov = w <= 920 ? 44 : 31;
+    camera.fov = w <= 920 ? 48 : 31;
     camera.aspect = w / Math.max(1, h);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);

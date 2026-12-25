@@ -21,12 +21,15 @@ export function injectPastrySSS(mat, sssColorHex, sssStrength, rimPopStrength = 
         vec3 nrmV = normalize(normal);
         vec3 viewV = normalize(vViewPosition);
         vec3 sunV = uSunDirView;
-        float wrapDiff = max(0.0, (dot(nrmV, sunV) + 0.55) / 1.55);
-        float ndv = max(0.0, dot(nrmV, viewV));
-        float backGlow = pow(max(0.0, dot(-sunV, viewV) * 0.5 + 0.5), 2.0) * (1.0 - ndv);
-        gl_FragColor.rgb += uSSSColor * uSSSStrength * (0.42 * wrapDiff + 0.58 * backGlow) * gl_FragColor.rgb;
+        float wrapDiff = clamp((dot(nrmV, sunV) + 0.55) / 1.55, 0.0, 1.0);
+        float ndv = clamp(dot(nrmV, viewV), 0.0, 1.0);
+        float backBase = clamp(dot(-sunV, viewV) * 0.5 + 0.5, 0.0, 1.0);
+        float backGlow = (backBase * backBase) * (1.0 - ndv);
+        vec3 safeBase = max(gl_FragColor.rgb, vec3(0.0));
+        gl_FragColor.rgb = safeBase + uSSSColor * uSSSStrength * (0.42 * wrapDiff + 0.58 * backGlow) * safeBase;
         if (uRimPop > 0.0) {
-          float fres = pow(1.0 - ndv, 2.7);
+          float omNdv = max(0.0, 1.0 - ndv);
+          float fres = omNdv * omNdv * sqrt(omNdv);
           gl_FragColor.rgb += uSSSColor * (fres * uRimPop);
         }
         #include <dithering_fragment>
@@ -331,11 +334,11 @@ export function upgradeIngredientOrProcessScene(gltf, maxAniso, dynamicUniforms 
       });
 
       if (isGlass || matName.includes('BorosilicateGlass')) {
+        // Single-pass physical crystal glass: eliminates dual-pass full-screen transmission FBO lag on mobile/tablet GPUs!
         return new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(0xffffff), roughness: 0.035, metalness: 0.0, ior: 1.50,
-          transmission: 0.92, transparent: false, thickness: 0.011,
-          attenuationColor: new THREE.Color('#f2f9fc'), attenuationDistance: 0.28,
-          clearcoat: 1.0, clearcoatRoughness: 0.025, envMapIntensity: 1.42,
+          color: new THREE.Color('#f4f9fc'), roughness: 0.045, metalness: 0.04, ior: 1.50,
+          transparent: true, opacity: 0.30, depthWrite: false,
+          clearcoat: 1.0, clearcoatRoughness: 0.025, envMapIntensity: 1.48,
         });
       }
 
@@ -541,9 +544,10 @@ export function upgradeIngredientOrProcessScene(gltf, maxAniso, dynamicUniforms 
               #include <begin_vertex>
               vBakeLocalPos = position;
               float rfBake = clamp(length(position.xz) / 0.070, 0.0, 1.0);
-              float estCrown = 0.0068 * (1.0 - pow(rfBake, 1.85));
+              float rf2 = rfBake * rfBake;
+              float estCrown = 0.0068 * (1.0 - rf2);
               float zfBake = clamp((position.y - 0.0017) / max(0.01, 0.0603 + estCrown), 0.0, 1.0);
-              float rawY = 0.0017 + zfBake * (0.0315 + 0.0016 * pow(rfBake, 5.0));
+              float rawY = 0.0017 + zfBake * (0.0315 + 0.0016 * (rf2 * rf2 * rfBake));
               transformed.y = mix(rawY, position.y, uRiseMorph);
               `
             );
