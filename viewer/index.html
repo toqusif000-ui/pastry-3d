@@ -8,15 +8,15 @@
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#161213" />
-    <title>Библиотека кондитера · DARI_TART — Интерактивная 3D-техкарта «Малиновый Рафаэлло»</title>
+    <meta name="theme-color" content="#f5eee4" />
+    <title>Библиотека кондитера · DARI_TART — 3D Арт-галерея «Малиновый Рафаэлло»</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=28" />
+    <link rel="stylesheet" href="./styles.css?v=31" />
     <script type="importmap">
       {
         "imports": {
@@ -27,66 +27,148 @@
     </script>
   </head>
   <body>
-    <div class="atelier-shell" id="app-shell">
-      <!-- Полноэкранная 3D-сцена ателье -->
+    <div class="atelier-shell cozy-gallery-mode" id="app-shell">
+      <!-- Полноэкранная 3D-сцена арт-галереи (без боковых стен — торт занимает весь центр!) -->
       <section class="stage-viewport">
+        <div class="cz-gallery-backdrop" id="cz-gallery-backdrop">
+          <div class="cz-paper-dots"></div>
+          <div class="cz-sun-halo"></div>
+          <div class="cz-sage-glow"></div>
+        </div>
+
         <div id="canvas-container"></div>
         <div id="callouts-layer"></div>
 
-        <!-- Рамка 9:16 для Reels -->
-        <div class="reels-guide" id="reels-frame">
-          <span class="reels-guide-label">КАДР 9:16 · REELS / SHORTS</span>
-        </div>
-
-        <!-- Верхняя плавающая телеметрия над 3D-сценой -->
-        <div class="stage-header-hud">
-          <div class="stage-telemetry" id="stage-badge"></div>
-          <div class="stage-utilities">
-            <button class="util-btn promo-launch-btn" id="btn-promo" title="Запустить режиссёрский 3D промо-ролик фичи">
-              <svg viewBox="0 0 18 18" fill="currentColor">
-                <polygon points="5,3.4 14.6,9 5,14.6" />
-              </svg>
-              <span>Промо-ролик</span>
-            </button>
-            <button class="util-btn" id="btn-reels" title="Кадрирование 9:16 для Reels">
-              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4">
-                <rect x="4.5" y="1.8" width="9" height="14.4" rx="2" />
-                <line x1="7.8" y1="13.8" x2="10.2" y2="13.8" />
-              </svg>
-              <span>9:16</span>
-            </button>
-            <button class="util-btn" id="btn-autorotate" title="Плавное обзорное вращение 360°">
-              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4">
-                <path d="M14.8 9A5.8 5.8 0 1 1 13 4.8" />
-                <polyline points="13.2 2.2 13.4 5.1 10.5 4.9" />
-              </svg>
-              <span>360°</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Деликатная подсказка взаимодействия -->
-        <div class="stage-caption-hint" id="stage-hint"></div>
-
         <!-- Всплывающий маркер при наведении на 3D-слой торта -->
         <div class="hover-loupe" id="hover-pill">
-          <span class="hover-loupe-eyebrow">3D-УРОВЕНЬ ТОРТА</span>
+          <span class="hover-loupe-eyebrow">НАЖМИ, ЧТОБЫ ОТКРЫТЬ СЛОЙ</span>
           <strong id="hover-pill-title"></strong>
           <small id="hover-pill-sub"></small>
         </div>
 
-        <!-- Нижний пульт управления 3D-сценой и таймлайном процессов -->
-        <div class="stage-console" id="bottom-bar"></div>
-
         <!-- Индикатор загрузки GLB -->
         <div class="stage-loader" id="stage-loader">
           <div class="loader-spinner"></div>
-          <span id="stage-loader-text">Подготовка 3D-сцены ателье…</span>
+          <span id="stage-loader-text">Подготовка 3D арт-галереи…</span>
         </div>
       </section>
 
-      <!-- Левый плавающий фолиант техкарты («Библиотека кондитера · DARI_TART») -->
-      <aside class="atelier-folio" id="sidebar"></aside>
+      <!-- COZY FLOATING ART-GALLERY UI (невесомые плашки вокруг полноэкранного 3D) -->
+      <div class="cz-ui-root" id="cozy-ui">
+        <!-- Мягкая вуаль при раскрытии выпадающей стопки слоёв / коллекции -->
+        <div class="cz-scrim hidden" id="cz-scrim"></div>
+
+        <!-- 1. Верхняя парящая полоса: выбор торта/слоя слева + С/с и Промо справа -->
+        <header class="cz-topbar">
+          <div class="cz-top-left">
+            <button class="cz-pill-btn cz-back-btn hidden" id="cz-back-btn" type="button">
+              <span class="cz-back-ico">←</span>
+              <span id="cz-back-label">Весь торт</span>
+            </button>
+
+            <button class="cz-identity-pill" id="cz-identity-btn" type="button" title="Переключить торт или слой">
+              <span class="cz-monogram" id="cz-id-badge">Б</span>
+              <span class="cz-id-texts">
+                <small id="cz-id-kicker">Арт-галерея · Торт 01 / 06</small>
+                <strong id="cz-id-title">Малиновый Рафаэлло</strong>
+              </span>
+              <span class="cz-chevron" id="cz-id-chev">▾</span>
+            </button>
+          </div>
+
+          <div class="cz-top-right">
+            <button class="cz-pill-btn" id="cz-cakes-btn" type="button" title="Коллекция 3D-тортов">
+              <span class="cz-dot-sage"></span>
+              <span>Торты · 6</span>
+            </button>
+            <button class="cz-pill-btn" id="cz-econ-btn" type="button" title="Себестоимость и КБЖУ">
+              <span>1 102 ₽ · КБЖУ</span>
+            </button>
+            <button class="cz-pill-btn cz-promo-pill" id="btn-promo" type="button" title="Сценарный 9:16 промо-ролик">
+              <svg viewBox="0 0 16 16" fill="currentColor"><polygon points="4.5,2.6 13.5,8 4.5,13.4" /></svg>
+              <span>Промо 9:16</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- 2. Плавающий пульт зума и ракурса справа («+ / % / − / Вписать / 360° / Разрез») -->
+        <aside class="cz-zoom-pod" aria-label="Управление камерой и зумом">
+          <button class="cz-pod-btn" id="cz-zoom-in" type="button" title="Приблизить (можно зажать)">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="9" y1="4.2" x2="9" y2="13.8" />
+              <line x1="4.2" y1="9" x2="13.8" y2="9" />
+            </svg>
+          </button>
+          <span class="cz-zoom-readout" id="cz-zoom-pct" title="Текущий масштаб">100%</span>
+          <button class="cz-pod-btn" id="cz-zoom-out" type="button" title="Отдалить (можно зажать)">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="4.2" y1="9" x2="13.8" y2="9" />
+            </svg>
+          </button>
+          <div class="cz-pod-sep"></div>
+          <button class="cz-pod-btn" id="cz-cam-reset" type="button" title="Вписать в экран / сбросить ракурс">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 6.5V3.5h3" /><path d="M14.5 6.5V3.5h-3" />
+              <path d="M3.5 11.5v3h3" /><path d="M14.5 11.5v3h-3" />
+              <circle cx="9" cy="9" r="2.1" />
+            </svg>
+          </button>
+          <button class="cz-pod-btn" id="btn-autorotate" type="button" title="Плавное авто-вращение">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.6 9A5.6 5.6 0 1 1 12.9 4.9" />
+              <polyline points="13.1 2.3 13.3 5.2 10.4 5.0" />
+            </svg>
+          </button>
+          <button class="cz-pod-btn cz-pod-btn-labeled active" id="cz-cutaway-pod" type="button" title="Переключить разрез 270° и целый торт">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 9V3.2A5.8 5.8 0 1 0 14.8 9H9Z" />
+            </svg>
+            <small id="cz-cutaway-lbl">Разрез</small>
+          </button>
+        </aside>
+
+        <!-- 3. Выпадающая / нагромождающаяся веером стопка всех 7 слоёв торта -->
+        <div class="cz-layer-stack-drawer hidden" id="cz-layer-drawer">
+          <div class="cz-drawer-head">
+            <div>
+              <small>СОСТАВ ТОРТА · ВЫБЕРИ ЭЛЕМЕНТ</small>
+              <strong>7 рецептурных слоёв</strong>
+            </div>
+            <button class="cz-icon-close" id="cz-close-layers" type="button" aria-label="Закрыть">✕</button>
+          </div>
+          <div class="cz-layer-stack-list" id="cz-layer-list"></div>
+          <button class="cz-whole-cake-return hidden" id="cz-stack-back-whole" type="button">
+            ← Показать весь собранный торт (19 уровней)
+          </button>
+        </div>
+
+        <!-- 4. Выпадающая арт-галерея 6 тортов библиотеки -->
+        <div class="cz-cakes-drawer hidden" id="cz-cakes-drawer">
+          <div class="cz-drawer-head">
+            <div>
+              <small>БИБЛИОТЕКА КОНДИТЕРА · 3D-КОЛЛЕКЦИЯ</small>
+              <strong>Выбери торт в галерее</strong>
+            </div>
+            <button class="cz-icon-close" id="cz-close-cakes" type="button" aria-label="Закрыть">✕</button>
+          </div>
+          <div class="cz-cakes-grid" id="cz-cakes-grid"></div>
+        </div>
+
+        <!-- 5. Уютная карточка себестоимости и КБЖУ -->
+        <div class="cz-econ-modal hidden" id="cz-econ-modal">
+          <div class="cz-drawer-head">
+            <div>
+              <small>ЭКОНОМИКА И ПИЩЕВАЯ ЦЕННОСТЬ</small>
+              <strong>Малиновый Рафаэлло · 1,5 кг</strong>
+            </div>
+            <button class="cz-icon-close" id="cz-close-econ" type="button" aria-label="Закрыть">✕</button>
+          </div>
+          <div class="cz-econ-body" id="cz-econ-body"></div>
+        </div>
+
+        <!-- 6. Нижний динамический уютный док (Весь торт / Выбранный слой / Ингредиенты / Приготовление) -->
+        <footer class="cz-bottom-area" id="cz-bottom-dock"></footer>
+      </div>
     </div>
 
     <script>
@@ -100,6 +182,6 @@
         if (el) el.textContent = 'Ошибка загрузки 3D-данных: ' + (msg || 'неизвестная ошибка');
       });
     </script>
-    <script type="module" src="./app.js?v=28"></script>
+    <script type="module" src="./app.js?v=31"></script>
   </body>
 </html>

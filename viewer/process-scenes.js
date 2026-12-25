@@ -816,6 +816,9 @@ export async function createSpongeWhipScene(gltfLoader, maxAniso) {
 
   const byName = {};
   model.traverse((c) => { if (c.name) byName[c.name] = c; });
+  if (byName['P02_WorkBoard']) {
+    byName['P02_WorkBoard'].scale.set(0.85, 1.0, 0.87);
+  }
   root.add(model);
 
   const foam = byName['P02_FoamSurface'];
@@ -1108,6 +1111,9 @@ export async function createSpongeFoldScene(gltfLoader, maxAniso) {
 
   const byName = {};
   model.traverse((c) => { if (c.name) byName[c.name] = c; });
+  if (byName['P02_WorkBoard']) {
+    byName['P02_WorkBoard'].scale.set(0.85, 1.0, 0.87);
+  }
   root.add(model);
 
   const mixBowl = byName['P03_MixingBowl'];
@@ -1632,6 +1638,9 @@ export async function createSpongeSliceScene(gltfLoader, maxAniso) {
 
   const byName = {};
   model.traverse((c) => { if (c.name) byName[c.name] = c; });
+  if (byName['P02_WorkBoard']) {
+    byName['P02_WorkBoard'].scale.set(0.85, 1.0, 0.87);
+  }
   root.add(model);
 
   const layers = [
