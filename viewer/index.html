@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#161213" />
+    <title>Библиотека кондитера · DARI_TART — Интерактивная 3D-техкарта «Малиновый Рафаэлло»</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css?v=22" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.min.js",
+          "gsap": "./vendor/gsap.module.min.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="atelier-shell" id="app-shell">
+      <!-- Полноэкранная 3D-сцена ателье -->
+      <section class="stage-viewport">
+        <div id="canvas-container"></div>
+        <div id="callouts-layer"></div>
+
+        <!-- Рамка 9:16 для Reels -->
+        <div class="reels-guide" id="reels-frame">
+          <span class="reels-guide-label">КАДР 9:16 · REELS / SHORTS</span>
+        </div>
+
+        <!-- Верхняя плавающая телеметрия над 3D-сценой -->
+        <div class="stage-header-hud">
+          <div class="stage-telemetry" id="stage-badge"></div>
+          <div class="stage-utilities">
+            <button class="util-btn promo-launch-btn" id="btn-promo" title="Запустить режиссёрский 3D промо-ролик фичи">
+              <svg viewBox="0 0 18 18" fill="currentColor">
+                <polygon points="5,3.4 14.6,9 5,14.6" />
+              </svg>
+              <span>Промо-ролик</span>
+            </button>
+            <button class="util-btn" id="btn-reels" title="Кадрирование 9:16 для Reels">
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4">
+                <rect x="4.5" y="1.8" width="9" height="14.4" rx="2" />
+                <line x1="7.8" y1="13.8" x2="10.2" y2="13.8" />
+              </svg>
+              <span>9:16</span>
+            </button>
+            <button class="util-btn" id="btn-autorotate" title="Плавное обзорное вращение 360°">
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4">
+                <path d="M14.8 9A5.8 5.8 0 1 1 13 4.8" />
+                <polyline points="13.2 2.2 13.4 5.1 10.5 4.9" />
+              </svg>
+              <span>360°</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Деликатная подсказка взаимодействия -->
+        <div class="stage-caption-hint" id="stage-hint"></div>
+
+        <!-- Всплывающий маркер при наведении на 3D-слой торта -->
+        <div class="hover-loupe" id="hover-pill">
+          <span class="hover-loupe-eyebrow">3D-УРОВЕНЬ ТОРТА</span>
+          <strong id="hover-pill-title"></strong>
+          <small id="hover-pill-sub"></small>
+        </div>
+
+        <!-- Нижний пульт управления 3D-сценой и таймлайном процессов -->
+        <div class="stage-console" id="bottom-bar"></div>
+
+        <!-- Индикатор загрузки GLB -->
+        <div class="stage-loader" id="stage-loader">
+          <div class="loader-spinner"></div>
+          <span id="stage-loader-text">Подготовка 3D-сцены ателье…</span>
+        </div>
+      </section>
+
+      <!-- Левый плавающий фолиант техкарты («Библиотека кондитера · DARI_TART») -->
+      <aside class="atelier-folio" id="sidebar"></aside>
+    </div>
+
+    <script>
+      window.addEventListener('error', (e) => {
+        const el = document.getElementById('stage-loader-text');
+        if (el) el.textContent = 'Ошибка запуска 3D-модуля: ' + (e.message || e.filename || 'неизвестная ошибка');
+      });
+      window.addEventListener('unhandledrejection', (e) => {
+        const el = document.getElementById('stage-loader-text');
+        const msg = e.reason && (e.reason.message || String(e.reason));
+        if (el) el.textContent = 'Ошибка загрузки 3D-данных: ' + (msg || 'неизвестная ошибка');
+      });
+    </script>
+    <script type="module" src="./app.js?v=23"></script>
+  </body>
+</html>

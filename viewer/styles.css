@@ -1,0 +1,2920 @@
+:root {
+  --bg-alabaster: #f6f2eb;
+  --folio-bg: rgba(252, 249, 244, 0.91);
+  --folio-card: rgba(255, 253, 250, 0.82);
+  --ink-espresso: #1e1916;
+  --ink-umber: #5c5149;
+  --ink-taupe: #8d8075;
+  --brass: #b08648;
+  --brass-light: rgba(176, 134, 72, 0.14);
+  --brass-line: rgba(176, 134, 72, 0.34);
+  --bordeaux: #8a1e38;
+  --bordeaux-soft: rgba(138, 30, 56, 0.085);
+  --hairline: rgba(36, 28, 22, 0.095);
+  --hairline-strong: rgba(36, 28, 22, 0.17);
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --folio-w: 404px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--bg-alabaster);
+  color: var(--ink-espresso);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+input,
+.layer-row,
+.step-entry,
+.formula-item,
+.callout-3d {
+  touch-action: manipulation;
+}
+
+.atelier-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-alabaster);
+  transition: background-color 0.45s ease;
+}
+
+/* ── Полноэкранная 3D-сцена с мягким галерейным виньетированием ── */
+.stage-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.stage-viewport::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 64% 48%,
+    rgba(246, 242, 235, 0) 46%,
+    rgba(216, 205, 190, 0.24) 100%
+  );
+}
+
+#canvas-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#canvas-container:active {
+  cursor: grabbing;
+}
+#canvas-container.pointer-hit {
+  cursor: pointer;
+}
+
+/* ── Левый плавающий фолиант техкарты (Haute-Pâtisserie Atelier Folio) ── */
+.atelier-folio {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  bottom: 18px;
+  width: var(--folio-w);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--folio-bg);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(28, 20, 14, 0.075),
+    0 2px 10px rgba(28, 20, 14, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  overflow: hidden;
+}
+
+.atelier-folio::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 28px;
+  right: 28px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--brass), transparent);
+  opacity: 0.65;
+}
+
+.folio-head {
+  padding: 22px 24px 0;
+  flex-shrink: 0;
+}
+
+.brand-eyebrow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.brand-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--brass);
+  cursor: pointer;
+}
+
+.folio-edition {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-taupe);
+}
+
+.folio-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 31px;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  color: var(--ink-espresso);
+}
+
+.folio-subtitle {
+  margin-top: 5px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15.5px;
+  color: var(--ink-umber);
+}
+
+/* Архитектурная таблица параметров торта */
+.spec-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 15px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.spec-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 10px;
+  border-right: 1px solid var(--hairline);
+}
+.spec-cell:first-child {
+  padding-left: 0;
+}
+.spec-cell:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+.spec-cell small {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-taupe);
+}
+.spec-cell strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-espresso);
+}
+
+/* Минималистичные вкладки с тонкой золотой линией */
+.atelier-tabs {
+  display: flex;
+  gap: 20px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.atelier-tab {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 9px 0 11px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-taupe);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.atelier-tab:hover {
+  color: var(--ink-espresso);
+}
+.atelier-tab.active {
+  color: var(--ink-espresso);
+}
+.atelier-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--bordeaux);
+}
+
+/* ── Прокручиваемое тело фолианта ── */
+.folio-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 16px 24px 22px;
+}
+.folio-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.folio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(60, 46, 35, 0.16);
+  border-radius: 4px;
+}
+
+.section-overline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-taupe);
+}
+
+/* ── Индекс составляющих слоёв (01..07) ── */
+.layer-index {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.layer-row {
+  display: grid;
+  grid-template-columns: 26px 3px 1fr auto;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 13px;
+  background: var(--folio-card);
+  border: 1px solid var(--hairline);
+  border-radius: 13px;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.layer-row:hover,
+.layer-row.hovered {
+  background: #ffffff;
+  border-color: var(--brass-line);
+  box-shadow: 0 8px 22px rgba(34, 24, 15, 0.06);
+  transform: translateX(2px);
+}
+.layer-row.is-interactive {
+  border-color: rgba(138, 30, 56, 0.25);
+  background: linear-gradient(135deg, rgba(255, 253, 250, 0.96), rgba(249, 240, 232, 0.88));
+}
+
+.layer-num {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink-taupe);
+}
+.layer-row.is-interactive .layer-num {
+  color: var(--bordeaux);
+}
+
+.layer-bar {
+  width: 3px;
+  height: 30px;
+  border-radius: 3px;
+}
+
+.layer-main {
+  min-width: 0;
+}
+.layer-title-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.layer-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-espresso);
+}
+.badge-interactive {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2.5px 7px;
+  border-radius: 99px;
+  background: var(--bordeaux);
+  color: #fffaf5;
+}
+.badge-part {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 99px;
+  border: 1px solid var(--hairline);
+  color: var(--ink-taupe);
+}
+.layer-sub {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--ink-umber);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.layer-cost-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-umber);
+}
+.layer-arrow {
+  font-size: 13px;
+  color: var(--brass);
+}
+
+/* ── Внутренняя страница выбранного слоя (Drill-Down) ── */
+.drill-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: 99px;
+  padding: 5px 12px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-umber);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.back-link:hover {
+  border-color: var(--ink-espresso);
+  color: var(--ink-espresso);
+  background: #fff;
+}
+
+.drill-cost-pill {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--brass);
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--brass-light);
+}
+
+.drill-summary {
+  margin: 7px 0 14px;
+  padding-bottom: 14px;
+  font-size: 12.5px;
+  line-height: 1.52;
+  color: var(--ink-umber);
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* Таблица ингредиентов как в кондитерском формуляре */
+.formula-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 10px;
+  margin-bottom: 18px;
+}
+
+.formula-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6.5px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid var(--hairline);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.formula-item:hover,
+.formula-item.active {
+  background: #ffffff;
+  border-color: var(--bordeaux);
+  box-shadow: 0 4px 12px rgba(138, 30, 56, 0.08);
+}
+.formula-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--ink-espresso);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.formula-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.formula-wt {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-umber);
+  white-space: nowrap;
+}
+
+/* Карточка-уведомление для слоёв, где пока только 3D-деталь */
+.atelier-notice {
+  margin-bottom: 16px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(176, 134, 72, 0.1), rgba(138, 30, 56, 0.06));
+  border: 1px solid var(--brass-line);
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--ink-umber);
+}
+.atelier-notice strong {
+  color: var(--ink-espresso);
+}
+.atelier-notice button {
+  margin-top: 9px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 9px;
+  background: var(--ink-espresso);
+  color: #fffaf3;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.atelier-notice button:hover {
+  background: var(--bordeaux);
+}
+
+/* ── Вертикальная шкала технологических этапов (01..05) ── */
+.process-stepper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step-entry {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid var(--hairline);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.step-entry:hover:not(.locked) {
+  background: #ffffff;
+  border-color: var(--brass-line);
+}
+.step-entry.active {
+  background: #ffffff;
+  border-color: var(--bordeaux);
+  box-shadow: 0 10px 26px rgba(138, 30, 56, 0.085);
+}
+.step-entry.warm-step.active {
+  border-color: #c2591b;
+  box-shadow: 0 10px 26px rgba(194, 89, 27, 0.1);
+}
+.step-entry.locked {
+  opacity: 0.68;
+  cursor: default;
+}
+
+.step-index-ring {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  border: 1px solid var(--hairline-strong);
+  color: var(--ink-umber);
+  background: rgba(250, 246, 240, 0.9);
+}
+.step-entry.done .step-index-ring {
+  border-color: var(--brass);
+  background: var(--brass-light);
+  color: var(--brass);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+.step-entry.active .step-index-ring {
+  border-color: var(--bordeaux);
+  background: var(--bordeaux);
+  color: #fff;
+}
+.step-entry.warm-step.active .step-index-ring {
+  border-color: #c2591b;
+  background: #c2591b;
+}
+
+.step-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.step-heading {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-espresso);
+}
+.step-micro-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  padding: 2.5px 7px;
+  border-radius: 99px;
+  background: rgba(36, 28, 22, 0.055);
+  color: var(--ink-umber);
+  white-space: nowrap;
+}
+.step-entry.active .step-micro-tag {
+  background: var(--bordeaux-soft);
+  color: var(--bordeaux);
+}
+.step-entry.warm-step.active .step-micro-tag {
+  background: rgba(194, 89, 27, 0.12);
+  color: #b54d12;
+}
+.step-notes {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-umber);
+}
+
+/* ── Экономика и КБЖУ ── */
+.calc-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.calc-card {
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: var(--folio-card);
+  border: 1px solid var(--hairline);
+}
+.calc-card.wide {
+  grid-column: 1 / -1;
+}
+.calc-card small {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-taupe);
+}
+.calc-card strong {
+  display: block;
+  margin: 4px 0 2px;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink-espresso);
+}
+.calc-card span {
+  font-size: 11px;
+  color: var(--ink-umber);
+}
+
+.cost-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cost-row-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: var(--ink-umber);
+}
+.cost-row-head strong {
+  color: var(--ink-espresso);
+}
+.cost-bar-bg {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(36, 28, 22, 0.08);
+  overflow: hidden;
+}
+.cost-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--brass), var(--bordeaux));
+}
+
+/* ── Прогресс сборки ── */
+.assembly-meter {
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(36, 28, 22, 0.08);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.assembly-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--brass), var(--bordeaux));
+  transition: width 0.3s ease;
+}
+
+/* ── Верхний HUD над 3D-сценой (справа от фолианта) ── */
+.stage-header-hud {
+  position: absolute;
+  top: 18px;
+  left: calc(var(--folio-w) + 38px);
+  right: 22px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.stage-telemetry {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 15px;
+  border-radius: 99px;
+  background: rgba(252, 249, 244, 0.86);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--hairline);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-espresso);
+  box-shadow: 0 6px 20px rgba(28, 20, 14, 0.05);
+}
+.stage-telemetry::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brass);
+}
+.stage-telemetry.warm::before {
+  background: #d95f18;
+  box-shadow: 0 0 8px rgba(217, 95, 24, 0.65);
+}
+.stage-telemetry.hidden {
+  display: none;
+}
+
+.stage-utilities {
+  pointer-events: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 99px;
+  background: rgba(252, 249, 244, 0.86);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--hairline);
+  color: var(--ink-umber);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.util-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.util-btn:hover {
+  background: #fff;
+  color: var(--ink-espresso);
+  border-color: var(--hairline-strong);
+}
+.util-btn.active {
+  background: var(--ink-espresso);
+  color: #fffaf3;
+  border-color: var(--ink-espresso);
+}
+
+.stage-caption-hint {
+  position: absolute;
+  top: 60px;
+  left: calc(var(--folio-w) + 40px);
+  z-index: 12;
+  font-size: 11.5px;
+  color: var(--ink-taupe);
+  pointer-events: none;
+}
+
+/* ── Нижний плавающий пульт сцены и интерактивного таймлайна ── */
+.stage-console {
+  position: absolute;
+  bottom: 20px;
+  left: calc(var(--folio-w) + 36px);
+  right: 22px;
+  z-index: 16;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.console-dock {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 16px;
+  border-radius: 18px;
+  background: rgba(252, 249, 244, 0.90);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid var(--hairline);
+  box-shadow:
+    0 18px 44px rgba(28, 20, 14, 0.085),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  max-width: 780px;
+}
+
+.console-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.c-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink-espresso);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.c-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.c-btn:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: var(--brass-line);
+}
+.c-btn.active {
+  background: var(--ink-espresso);
+  color: #fffaf3;
+  border-color: var(--ink-espresso);
+}
+.c-btn.cta {
+  background: var(--bordeaux);
+  color: #fffaf5;
+  border-color: var(--bordeaux);
+}
+.c-btn.cta:hover:not(:disabled) {
+  background: #71162c;
+}
+.c-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.c-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--hairline);
+  margin: 0 2px;
+}
+
+/* Ползунок разведения слоёв и интерактивного скраббера процесса */
+.range-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+.range-group span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-umber);
+  min-width: 32px;
+}
+
+input[type='range'].atelier-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 118px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(36, 28, 22, 0.14);
+  outline: none;
+  cursor: pointer;
+}
+input[type='range'].atelier-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bordeaux);
+  border: 2px solid #fffaf5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+/* Интерактивный плеер-таймлайн для 3D-процессов */
+.timeline-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 540px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.play-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--ink-espresso);
+  color: #fffaf3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s ease;
+}
+.play-toggle:hover {
+  background: var(--bordeaux);
+}
+.play-toggle svg {
+  width: 13px;
+  height: 13px;
+}
+
+.scrubber-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.scrubber-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+}
+.phase-caption {
+  font-weight: 600;
+  color: var(--ink-espresso);
+}
+.phase-pct {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-taupe);
+}
+.scrubber-col input[type='range'].atelier-range {
+  width: 100%;
+}
+
+/* Переключатель камер-ракурсов (Общий · Макро · Сверху) */
+.cam-pills {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgba(36, 28, 22, 0.055);
+  border: 1px solid var(--hairline);
+}
+.cam-pill {
+  border: none;
+  background: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-umber);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.cam-pill.active {
+  background: #ffffff;
+  color: var(--ink-espresso);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07);
+}
+
+.step-counter-label {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-umber);
+  padding: 0 8px;
+}
+
+/* ── Всплывающая лупа при наведении на 3D-слой торта ── */
+.hover-loupe {
+  position: absolute;
+  z-index: 25;
+  pointer-events: none;
+  transform: translate(16px, -50%);
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: rgba(26, 21, 18, 0.92);
+  backdrop-filter: blur(12px);
+  color: #fffaf3;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  transition: opacity 0.14s ease;
+  max-width: 250px;
+}
+.hover-loupe.visible {
+  opacity: 1;
+}
+.hover-loupe-eyebrow {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #deb678;
+  margin-bottom: 2px;
+}
+.hover-loupe strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.hover-loupe small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: rgba(255, 250, 243, 0.72);
+}
+
+/* ── 3D-выноски на доске ингредиентов (Step 1) ── */
+#callouts-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+}
+
+.callout-3d {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(252, 249, 244, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: 0 6px 16px rgba(28, 20, 14, 0.08);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.callout-3d.bottom {
+  transform: translate(-50%, 10%);
+}
+.callout-3d strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-espresso);
+}
+.callout-3d span {
+  margin-left: 5px;
+  font-size: 10.5px;
+  color: var(--brass);
+  font-weight: 600;
+}
+.callout-3d.highlighted,
+.callout-3d:hover {
+  background: var(--ink-espresso);
+  border-color: var(--ink-espresso);
+}
+.callout-3d.highlighted strong,
+.callout-3d:hover strong {
+  color: #fffaf3;
+}
+.callout-3d.highlighted span,
+.callout-3d:hover span {
+  color: #e6c185;
+}
+
+/* ── Рамка Reels 9:16 ── */
+.reels-guide {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--folio-w) * 0.48);
+  transform: translate(-50%, -50%);
+  height: 82vh;
+  aspect-ratio: 9 / 16;
+  border: 1.5px dashed rgba(176, 134, 72, 0.65);
+  border-radius: 22px;
+  box-shadow: 0 0 0 9999px rgba(24, 18, 14, 0.18);
+  pointer-events: none;
+  z-index: 14;
+  display: none;
+}
+.reels-guide.visible {
+  display: block;
+}
+.reels-guide-label {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(26, 21, 18, 0.85);
+  color: #f3d7a7;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+/* ── Лоадер ── */
+.stage-loader {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--folio-w) * 0.48);
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 20px;
+  border-radius: 99px;
+  background: rgba(252, 249, 244, 0.95);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: 0 16px 40px rgba(28, 20, 14, 0.1);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-espresso);
+}
+.stage-loader.hidden {
+  display: none;
+}
+body.promo-mode .stage-loader {
+  left: 50%;
+}
+.loader-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid rgba(176, 134, 72, 0.25);
+  border-top-color: var(--bordeaux);
+  animation: spin 0.75s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 960px) {
+  :root {
+    --folio-w: 340px;
+  }
+  .timeline-bar {
+    min-width: 360px;
+  }
+}
+
+/* ============================================================================
+   HIGH-OCTANE 60FPS PROMO SHOWREEL (NATIVE 16:9 WIDESCREEN & 9:16 REELS STAGE)
+   Zero heavy backdrop-blur over live WebGL canvas for locked 60-144 FPS!
+   ============================================================================ */
+.util-btn.promo-launch-btn {
+  background: linear-gradient(135deg, #1e1916, #382822);
+  color: #f8e3b8;
+  border-color: rgba(216, 164, 91, 0.45);
+  box-shadow: 0 6px 20px rgba(30, 25, 22, 0.16);
+}
+.util-btn.promo-launch-btn:hover {
+  background: linear-gradient(135deg, var(--bordeaux), #611226);
+  color: #fffaf3;
+  border-color: var(--bordeaux);
+}
+
+.folio-promo-row {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.folio-promo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(216, 164, 91, 0.42);
+  background: linear-gradient(135deg, #1d1714 0%, #2e201b 60%, #4b1726 100%);
+  color: #fffaf2;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(28, 18, 14, 0.13);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.folio-promo-banner.vertical {
+  background: linear-gradient(135deg, #2a1820 0%, #63172c 100%);
+}
+.folio-promo-banner:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(138, 30, 56, 0.24);
+}
+.folio-promo-text small {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #e3bc7a;
+  margin-bottom: 2px;
+}
+.folio-promo-text strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #fffaf3;
+  white-space: nowrap;
+}
+.folio-promo-play {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 250, 243, 0.15);
+  border: 1px solid rgba(227, 188, 122, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f6d59b;
+  flex-shrink: 0;
+}
+.folio-promo-play svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ============================================================================
+   TABLET & WI-FI MOBILE ZERO-LAG GPU OPTIMIZATION
+   - Disables expensive per-frame WebGL framebuffer `backdrop-filter` readbacks
+     on touch tablets (iPadOS / Android) and scales the folio cleanly!
+   ============================================================================ */
+@media (pointer: coarse), (max-width: 1180px) {
+  .atelier-folio,
+  .stage-console,
+  .stage-telemetry,
+  .util-btn,
+  .hover-loupe {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .atelier-folio {
+    background: rgba(252, 249, 244, 0.97);
+  }
+  .stage-console {
+    background: rgba(252, 249, 244, 0.97);
+  }
+}
+
+@media (max-width: 1200px) {
+  :root {
+    --folio-w: 328px;
+  }
+  .folio-head {
+    padding: 16px 18px 0;
+  }
+  .folio-scroll {
+    padding: 14px 18px 18px;
+  }
+  .folio-title {
+    font-size: 25px;
+  }
+  .stage-header-hud {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: calc(var(--folio-w) + 28px);
+    right: 14px;
+  }
+  .stage-console {
+    left: calc(var(--folio-w) + 26px);
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .console-dock {
+    width: min(100%, 650px);
+    padding: 10px 13px;
+  }
+  .timeline-bar {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* Tablet Portrait (iPad Pro 11" 834px, iPad Air 820px, iPad 810px, iPad Mini 768px, Android 800px) & Mobile */
+@media (max-width: 920px) {
+  .stage-header-hud {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .stage-telemetry {
+    font-size: 11px;
+    padding: 7px 12px;
+    max-width: 100%;
+  }
+  .stage-caption-hint {
+    top: calc(52px + env(safe-area-inset-top, 0px));
+    left: 14px;
+    right: 14px;
+    font-size: 11px;
+  }
+  .stage-loader {
+    left: 50%;
+    top: 28%;
+    max-width: calc(100vw - 28px);
+    text-align: center;
+  }
+  .reels-guide {
+    left: 50%;
+    top: 28%;
+    height: 45vh;
+    height: 45dvh;
+  }
+  .atelier-folio {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    height: 36vh;
+    height: 36dvh;
+    border-radius: 20px;
+  }
+  .folio-head {
+    padding: 12px 16px 0;
+  }
+  .brand-eyebrow-row {
+    margin-bottom: 4px;
+  }
+  .folio-title {
+    font-size: 22px;
+  }
+  .folio-subtitle {
+    font-size: 13.5px;
+    margin-top: 2px;
+  }
+  .spec-ledger {
+    margin-top: 8px;
+    padding: 6px 0;
+  }
+  .atelier-tabs {
+    margin-top: 6px;
+  }
+  .atelier-tab {
+    padding: 7px 0 9px;
+  }
+  .folio-scroll {
+    padding: 12px 16px 16px;
+  }
+  .stage-console {
+    bottom: calc(36vh + 18px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(36dvh + 18px + env(safe-area-inset-bottom, 0px));
+    left: 10px;
+    right: 10px;
+    transform: none;
+    max-width: none;
+  }
+  .console-dock {
+    width: 100%;
+    max-width: 680px;
+    padding: 9px 12px;
+    gap: 7px;
+  }
+  .timeline-bar {
+    min-width: 0;
+    width: 100%;
+    padding-bottom: 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .stage-telemetry {
+    display: none;
+  }
+  .stage-utilities {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .folio-promo-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
+   V6 «МОНТАЖ ЛИДМАГНИТА × SPRING MOTION» 9:16 REELS DESIGN SYSTEM
+   - Local @font-face guarantees authentic Playfair Display Italic & geometric
+     Cyrillic grotesque even offline or inside sandboxed WebViews!
+   ============================================================================ */
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('./fonts/PlayfairDisplay.ttf') format('truetype');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('./fonts/PlayfairDisplay-Italic.ttf') format('truetype');
+  font-weight: 400 600;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'VelaSansLocal';
+  src: url('./fonts/VelaSans-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'VelaSansLocal';
+  src: url('./fonts/VelaSans-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'VelaSansLocal';
+  src: url('./fonts/VelaSans-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+body.promo-mode {
+  background: #161213 !important;
+}
+body.promo-mode .atelier-shell {
+  background: #161213 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body.promo-mode .atelier-folio,
+body.promo-mode .stage-header-hud,
+body.promo-mode .stage-caption-hint,
+body.promo-mode .stage-console,
+body.promo-mode .hover-loupe,
+body.promo-mode .reels-guide,
+body.promo-mode #callouts-layer {
+  display: none !important;
+}
+
+body.promo-mode .stage-viewport::after {
+  display: none !important;
+}
+
+/* Native 9:16 Mobile & Tablet App Viewport («Шампань · Бордо · Шалфей» × pastrylibrary.ru LMS) */
+body.promo-mode .stage-viewport {
+  --promo-top-pad: calc(50px + env(safe-area-inset-top, 0px));
+  --promo-bot-pad: calc(74px + env(safe-area-inset-bottom, 0px));
+  --promo-avail-h: calc(100vh - 130px);
+  --promo-avail-w: calc(100vw - 20px);
+  position: relative;
+  inset: auto;
+  height: min(var(--promo-avail-h), calc(var(--promo-avail-w) * 16 / 9), 960px);
+  width: calc(min(var(--promo-avail-h), calc(var(--promo-avail-w) * 16 / 9), 960px) * 9 / 16);
+  margin-top: var(--promo-top-pad);
+  margin-bottom: var(--promo-bot-pad);
+  border-radius: 28px;
+  border: 1px solid rgba(255, 250, 244, 0.18);
+  box-shadow: 0 36px 96px rgba(0, 0, 0, 0.68);
+  overflow: hidden;
+  background:
+    radial-gradient(66% 50% at 15% 12%, rgba(255, 253, 249, 0.96) 0%, rgba(255, 253, 249, 0) 100%),
+    radial-gradient(56% 50% at 88% 84%, rgba(126, 150, 116, 0.28) 0%, rgba(126, 150, 116, 0) 100%),
+    radial-gradient(52% 42% at 14% 82%, rgba(226, 183, 180, 0.22) 0%, rgba(226, 183, 180, 0) 100%),
+    linear-gradient(168deg, #fffdf8 0%, #f5ede2 48%, #ebe0d3 100%);
+}
+
+@supports (height: 100dvh) {
+  body.promo-mode .stage-viewport {
+    --promo-avail-h: calc(100dvh - var(--promo-top-pad) - var(--promo-bot-pad) - 6px);
+  }
+}
+
+/* Layer 1 (z-index: 1, BEHIND transparent WebGL 3D canvas!):
+   Architectural mobile app grid texture + living auras + 3D stage card & catalog cards */
+.promo-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.promo-backdrop-layer.hidden {
+  display: none;
+}
+
+.lm-app-grid-tex {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(rgba(97, 37, 37, 0.085) 1px, transparent 1px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(ellipse 76% 56% at 50% 56%, rgba(0, 0, 0, 0.16) 0%, rgba(0, 0, 0, 0.85) 100%);
+  mask-image: radial-gradient(ellipse 76% 56% at 50% 56%, rgba(0, 0, 0, 0.16) 0%, rgba(0, 0, 0, 0.85) 100%);
+  opacity: 0.85;
+}
+
+/* Subtle warm mobile studio surface mat behind the 3D stage so it feels like an app workspace */
+.lm-stage-mat {
+  position: absolute;
+  left: 4.5%;
+  width: 91%;
+  top: 29.5%;
+  bottom: 11.8%;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.56) 0%, rgba(253, 248, 241, 0.34) 100%);
+  border: 1px solid rgba(122, 46, 46, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 18px 40px -18px rgba(60, 32, 38, 0.08);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+body.promo-mode #canvas-container {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.lm-focal-aura {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 80%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  background: radial-gradient(
+    circle,
+    rgba(255, 253, 249, 0.78) 0%,
+    rgba(241, 225, 225, 0.32) 44%,
+    rgba(241, 232, 220, 0) 74%
+  );
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.lm-sage-drift {
+  position: absolute;
+  right: -14%;
+  bottom: -8%;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(110, 123, 87, 0.22) 0%,
+    rgba(110, 123, 87, 0) 70%
+  );
+  will-change: transform, opacity;
+}
+
+/* Behind-3D Solid Ivory Cards for the 6 Rotating Blender Cakes (z-index: 1) */
+.lm-cat-backgrid {
+  position: absolute;
+  top: 23.2%;
+  left: 5.5%;
+  width: 89%;
+  height: 55.5%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  column-gap: 9px;
+  row-gap: 11px;
+}
+
+.lm-cake-backcard {
+  position: relative;
+  border-radius: 18px;
+  background: rgba(255, 253, 249, 0.92);
+  border: 1px solid rgba(122, 46, 46, 0.08);
+  box-shadow:
+    0 14px 30px -12px rgba(54, 24, 30, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  opacity: 0;
+  will-change: transform, opacity, filter, box-shadow;
+}
+
+/* Layer 3 (z-index: 40, ABOVE WebGL 3D canvas): Mobile Personal Cabinet & Techcard UI */
+.promo-cinema-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+  font-family: 'Manrope', 'VelaSansLocal', var(--font-sans);
+  color: #201517;
+}
+.promo-cinema-overlay.hidden {
+  display: none;
+}
+
+/* ── External Controls (Strictly OUTSIDE the 9:16 Reels Canvas!) ── */
+.promo-external-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.promo-external-hud.hidden {
+  display: none;
+}
+.promo-external-hud.idle-hide {
+  opacity: 0;
+}
+.promo-external-hud:hover {
+  opacity: 1 !important;
+}
+
+.promo-ext-top {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.promo-stage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 99px;
+  background: rgba(32, 21, 23, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(253, 230, 233, 0.16);
+  color: #faf5ee;
+  font-family: 'Manrope', 'VelaSansLocal', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.promo-top-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.promo-hud-btn {
+  padding: 6px 13px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 248, 238, 0.16);
+  background: rgba(32, 21, 23, 0.86);
+  backdrop-filter: blur(12px);
+  color: #faf5ee;
+  font-family: 'Manrope', 'VelaSansLocal', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.promo-hud-btn:hover {
+  background: #3c2026;
+  border-color: rgba(253, 230, 233, 0.3);
+  color: #fde6e9;
+}
+
+.promo-bottom-dock {
+  position: absolute;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  left: 14px;
+  right: 14px;
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 14px;
+  border-radius: 15px;
+  background: rgba(26, 18, 20, 0.92);
+  border: 1px solid rgba(255, 248, 238, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+}
+
+.promo-play-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: #faf5ee;
+  color: #201517;
+  font-size: 10.5px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.promo-play-btn:hover {
+  background: #fde6e9;
+}
+
+.promo-track-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.promo-chapters-row {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.promo-chapters-row::-webkit-scrollbar {
+  display: none;
+}
+
+.promo-ch-pill {
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(250, 245, 238, 0.72);
+  padding: 2.5px 7px;
+  border-radius: 6px;
+  font-family: 'Manrope', 'VelaSansLocal', sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.promo-ch-pill.active {
+  background: #3c2026;
+  color: #fde6e9;
+}
+
+input[type='range'].promo-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3.5px;
+  border-radius: 99px;
+  background: rgba(255, 248, 238, 0.22);
+  outline: none;
+  cursor: pointer;
+}
+input[type='range'].promo-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fde6e9;
+  border: 2px solid #3c2026;
+}
+
+.promo-time-readout {
+  font-family: 'Manrope', 'VelaSansLocal', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(250, 245, 238, 0.8);
+  white-space: nowrap;
+}
+
+/* ============================================================================
+   AUTHENTIC «МОНТАЖ ЛИДМАГНИТА» × PASTRYLIBRARY MOBILE LMS TYPOGRAPHY
+   ============================================================================ */
+.lm-headline-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.28em;
+  row-gap: 4px;
+  font-family: 'Manrope', 'VelaSansLocal', sans-serif;
+  font-size: clamp(19px, 2.55vh, 23.5px);
+  font-weight: 600;
+  line-height: 1.20;
+  letter-spacing: -0.018em;
+  color: #201517;
+}
+
+.lm-word {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+}
+
+/* Signature Dark Cherry-Cocoa Plaque (#3C2026 + #FDE6E9 Playfair Italic) */
+.lm-plaque {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.05em 0.35em 0.14em;
+  margin: 0 0.03em;
+  border-radius: 9px;
+  background: #3c2026;
+  border: 1px solid rgba(253, 230, 233, 0.24);
+  box-shadow: 0 7px 18px -5px rgba(54, 24, 30, 0.36);
+  will-change: transform, opacity, filter;
+}
+.lm-plaque em {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.04em;
+  line-height: 0.96;
+  letter-spacing: -0.005em;
+  color: #fde6e9;
+  transform: skewX(-4deg) translateY(-0.02em);
+  display: inline-block;
+}
+
+/* ============================================================================
+   PERSISTENT MOBILE PERSONAL CABINET TOP BAR (pastrylibrary.ru /app)
+   ============================================================================ */
+.lm-cab-topbar {
+  position: absolute;
+  top: 9px;
+  left: 4.5%;
+  width: 91%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 9px;
+  border-radius: 13px;
+  background: rgba(255, 253, 249, 0.95);
+  border: 1px solid rgba(122, 46, 46, 0.10);
+  box-shadow: 0 10px 24px -12px rgba(54, 24, 30, 0.12);
+  opacity: 0;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.lm-cab-brand {
+  display: flex;
+  align-items: center;
+  gap: 6.5px;
+}
+.lm-cab-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #3c2026;
+  color: #fde6e9;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px -3px rgba(54, 24, 30, 0.35);
+}
+.lm-cab-brand-txt {
+  font-family: 'Manrope', 'VelaSansLocal', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #201517;
+}
+.lm-cab-brand-txt em {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  color: #5f7557;
+  margin-left: 2px;
+}
+
+.lm-cab-user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lm-cab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4.5px;
+  padding: 3px 7.5px;
+  border-radius: 99px;
+  background: #f2f0e6;
+  color: #5c6849;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lm-cab-dot {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: #6e7b57;
+}
+.lm-cab-avatar {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #f5e8e8;
+  border: 1px solid rgba(122, 46, 46, 0.18);
+  color: #3c2026;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================================
+   BEAT 1 & 2: LEFT-TO-RIGHT WIPE SEARCH BAR + UPWARD WAVE RESULTS FEED
+   ============================================================================ */
+.pr-search-bar {
+  position: absolute;
+  left: 7.5%;
+  width: 85%;
+  height: 46px;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 7px 0 14px;
+  border-radius: 15px;
+  background: rgba(255, 253, 249, 0.96);
+  border: 1px solid rgba(122, 46, 46, 0.12);
+  box-shadow:
+    0 18px 40px -12px rgba(54, 24, 30, 0.14),
+    0 2px 6px rgba(54, 24, 30, 0.04);
+  transform-origin: 0% 50%;
+  opacity: 0;
+  will-change: transform, opacity, filter, clip-path;
+}
+.pr-search-bar.focused {
+  box-shadow:
+    0 20px 44px -12px rgba(60, 32, 38, 0.20),
+    0 0 0 3px rgba(197, 134, 134, 0.18);
+  border-color: rgba(60, 32, 38, 0.28);
+}
+.pr-search-icon {
+  width: 15px;
+  height: 15px;
+  color: #58484a;
+  flex-shrink: 0;
+}
+.pr-search-text-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  font-family: 'Manrope', 'VelaSansLocal', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #201517;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pr-search-placeholder {
+  color: #8f8082;
+  font-weight: 500;
+}
+.pr-search-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 15px;
+  margin-left: 1.5px;
+  background: #3c2026;
+}
+.pr-search-go {
+  position: relative;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: #3c2026;
+  color: #fde6e9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px -4px rgba(54, 24, 30, 0.34);
+  will-change: transform, box-shadow;
+}
+.pr-search-go svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Search Feed Wave */
+.pr-results-feed {
+  position: absolute;
+  top: 19.5%;
+  left: 7.5%;
+  width: 85%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  perspective: 900px;
+}
+
+.pr-result-card {
+  position: relative;
+  padding: 13px 15px;
+  border-radius: 17px;
+  background: rgba(255, 253, 249, 0.90);
+  border: 1px solid rgba(122, 46, 46, 0.08);
+  box-shadow: 0 14px 30px -12px rgba(54, 24, 30, 0.09);
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity, filter, box-shadow;
+}
+.pr-result-card.hero {
+  padding: 14px 16px;
+  background: #fffdf9;
+}
+
+.pr-res-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+.pr-res-domain-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6.5px;
+}
+.pr-res-favicon {
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  background: #3c2026;
+  color: #fde6e9;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pr-res-favicon.muted {
+  background: rgba(88, 72, 74, 0.14);
+}
+.pr-res-domain {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #5f7557;
+}
+.pr-res-enter-tag {
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #f5e8e8;
+  color: #612525;
+}
+.pr-res-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.016em;
+  color: #201517;
+  margin-bottom: 7px;
+}
+.pr-res-title em {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  color: #612525;
+}
+.pr-skel-line {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(88, 72, 74, 0.10);
+  margin-top: 5px;
+}
+.pr-skel-line.title-skel {
+  height: 8px;
+  background: rgba(32, 21, 23, 0.15);
+  margin-top: 2px;
+  margin-bottom: 7px;
+}
+
+/* ============================================================================
+   BEAT 3: PERSONAL CABINET CATALOG HEADER, FILTERS & 6 CAKE LABELS
+   ============================================================================ */
+.lm-cat-header {
+  position: absolute;
+  top: 54px;
+  left: 5.5%;
+  width: 89%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+.lm-cat-filters {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.lm-filter-chip {
+  padding: 3.5px 9px;
+  border-radius: 99px;
+  font-size: 9.8px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background: rgba(255, 253, 249, 0.82);
+  border: 1px solid rgba(122, 46, 46, 0.11);
+  color: #6e6058;
+}
+.lm-filter-chip.active {
+  background: #3c2026;
+  border-color: rgba(253, 230, 233, 0.22);
+  color: #fde6e9;
+  box-shadow: 0 5px 12px -4px rgba(54, 24, 30, 0.32);
+}
+
+.pr-cat-grid {
+  position: absolute;
+  top: 23.2%;
+  left: 5.5%;
+  width: 89%;
+  height: 55.5%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  column-gap: 9px;
+  row-gap: 11px;
+}
+
+.pr-cake-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 6px 4px 9px;
+  text-align: center;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+.pr-cake-slot-caption {
+  min-height: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5px;
+}
+.pr-cake-slot-num {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: #5f7557;
+}
+.pr-cake-slot-title {
+  font-size: 10.8px;
+  font-weight: 600;
+  line-height: 1.13;
+  letter-spacing: -0.016em;
+  color: #201517;
+  text-wrap: balance;
+}
+.pr-cake-slot-sub {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 9.2px;
+  color: #6e6058;
+  white-space: nowrap;
+}
+
+/* ============================================================================
+   BEATS 4 & 5: INTERACTIVE TECHCARD HEADER & BOTTOM LAYER INSPECTOR SHEET
+   ============================================================================ */
+.lm-tc-header {
+  position: absolute;
+  top: 53px;
+  left: 5.5%;
+  width: 89%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+.lm-tc-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #6e6058;
+}
+.lm-tc-crumb em {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  color: #5f7557;
+}
+
+.lm-tc-headlines-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 30px;
+}
+.lm-tc-headlines-wrap .lm-headline-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+}
+
+/* Bottom Mobile Layer Inspector Sheet (Beats 4 & 5) — Pure GPU Layer, KeepLettersMorph Roll */
+.lm-tc-sheet {
+  position: absolute;
+  bottom: 14px;
+  left: 5.5%;
+  width: 89%;
+  padding: 10px 13px;
+  border-radius: 17px;
+  background: rgba(255, 253, 249, 0.97);
+  border: 1px solid rgba(122, 46, 46, 0.12);
+  box-shadow: 0 16px 34px -12px rgba(54, 24, 30, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  opacity: 0;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+.lm-tc-sheet-left {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  min-width: 0;
+}
+.lm-tc-sheet-meta {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 11px;
+  font-weight: 500;
+  color: #5f7557;
+}
+.lm-tc-sheet-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #201517;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lm-tc-sheet-action {
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: #f5e8e8;
+  color: #612525;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease;
+  will-change: transform;
+}
+.lm-tc-sheet-action.active {
+  background: #3c2026;
+  color: #fde6e9;
+  box-shadow: 0 6px 16px -4px rgba(54, 24, 30, 0.38);
+}
+
+/* ============================================================================
+   BEATS 6 & 7: SELECTED TOP-CENTER SPONGE & RECIPE CARD + 5 CIRCULAR STEP NODES!
+   ============================================================================ */
+.lm-sponge-hud {
+  position: absolute;
+  top: 50px;
+  left: 4.5%;
+  width: 91%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+/* Card sits with soft translucency around top-center medallion where live 3D Sponge hovers! */
+.lm-sponge-card {
+  position: relative;
+  padding: 5px 10px 9px;
+  border-radius: 18px;
+  background:
+    radial-gradient(46px 26px at 50% 23px, rgba(255, 253, 249, 0.05) 0%, rgba(255, 253, 249, 0.94) 100%);
+  border: 1px solid rgba(122, 46, 46, 0.12);
+  box-shadow:
+    0 14px 30px -14px rgba(54, 24, 30, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Top-center visual cradle for the live rotating 3D Coconut Sponge */
+.lm-sponge-medallion {
+  width: 76px;
+  height: 36px;
+  border-radius: 99px;
+  border: 1px dashed rgba(122, 46, 46, 0.22);
+  background: radial-gradient(ellipse at center, rgba(245, 232, 232, 0.22) 0%, rgba(255, 253, 249, 0) 75%);
+  margin-bottom: 4px;
+}
+
+.lm-sponge-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.lm-sponge-tag {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 11px;
+  color: #5f7557;
+}
+.lm-sponge-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.016em;
+  color: #201517;
+}
+.lm-sponge-name .lm-plaque {
+  font-size: 13px;
+  padding: 0.04em 0.34em 0.12em;
+  border-radius: 7px;
+}
+.lm-sponge-yield {
+  font-size: 10px;
+  font-weight: 600;
+  color: #8f6563;
+}
+
+/* 8-Ingredient Recipe Formula Grid inside Selected Sponge Card */
+.lm-recipe-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3.5px;
+}
+
+.lm-rec-chip {
+  padding: 3px 4px;
+  border-radius: 7px;
+  background: rgba(245, 232, 232, 0.44);
+  border: 1px solid rgba(122, 46, 46, 0.08);
+  text-align: center;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+  color: #2b2320;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  will-change: transform, background, color;
+}
+.lm-rec-chip b {
+  font-weight: 700;
+  color: #612525;
+}
+.lm-rec-chip.checked {
+  background: rgba(242, 240, 230, 0.92);
+  border-color: rgba(110, 123, 87, 0.25);
+  color: #465037;
+}
+.lm-rec-chip.checked b {
+  color: #5c6849;
+}
+.lm-rec-chip.active {
+  background: #3c2026;
+  border-color: rgba(253, 230, 233, 0.3);
+  color: #fde6e9;
+  box-shadow: 0 5px 12px -3px rgba(54, 24, 30, 0.36);
+  transform: scale(1.05);
+}
+.lm-rec-chip.active b {
+  color: #f0d9d6;
+}
+
+/* 5 Circular Process Nodes Below Selected Sponge Card! */
+.lm-circle-stepper {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: start;
+  padding: 2px 0;
+}
+
+.lm-circle-track-bg,
+.lm-circle-track-fill {
+  position: absolute;
+  top: 17px;
+  left: 10%;
+  width: 80%;
+  height: 1.5px;
+  transform-origin: 0% 50%;
+}
+.lm-circle-track-bg {
+  background: rgba(122, 46, 46, 0.14);
+}
+.lm-circle-track-fill {
+  background: #3c2026;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.lm-cstep {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3.5px;
+}
+
+.lm-cstep-dot {
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: #fffdf9;
+  border: 1.4px solid rgba(122, 46, 46, 0.18);
+  color: #6e6058;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 12px -4px rgba(54, 24, 30, 0.12);
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  will-change: transform;
+}
+.lm-cstep-dot svg {
+  width: 13.5px;
+  height: 13.5px;
+}
+.lm-cstep.done .lm-cstep-dot {
+  background: #f2f0e6;
+  border-color: rgba(110, 123, 87, 0.44);
+  color: #5c6849;
+}
+.lm-cstep.active .lm-cstep-dot {
+  background: #3c2026;
+  border-color: #3c2026;
+  color: #fde6e9;
+  box-shadow:
+    0 0 0 3.5px rgba(197, 134, 134, 0.24),
+    0 8px 18px -4px rgba(54, 24, 30, 0.42);
+}
+
+.lm-cstep-lbl {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #6e6058;
+  white-space: nowrap;
+}
+.lm-cstep.done .lm-cstep-lbl {
+  color: #5c6849;
+}
+.lm-cstep.active .lm-cstep-lbl {
+  color: #201517;
+  font-weight: 700;
+}
+
+/* Bottom Live Step Formula Strip + Viral Reels Pro Live Waveform (Reel_04/08) */
+.lm-step-bar {
+  position: absolute;
+  bottom: 13px;
+  left: 5.5%;
+  width: 89%;
+  padding: 9px 12px;
+  border-radius: 16px;
+  background: rgba(255, 253, 249, 0.97);
+  border: 1px solid rgba(122, 46, 46, 0.12);
+  box-shadow: 0 14px 30px -12px rgba(54, 24, 30, 0.14);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  opacity: 0;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+.lm-roll-slot {
+  position: relative;
+  overflow: hidden;
+  height: 16px;
+}
+.lm-roll-item {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+  will-change: transform, opacity;
+}
+.lm-vr-waveform {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  padding-left: 4px;
+  flex-shrink: 0;
+}
+.lm-vr-wbar {
+  width: 2px;
+  height: 14px;
+  border-radius: 99px;
+  background: #612525;
+  opacity: 0.55;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.lm-step-bar-num {
+  padding: 3.5px 7.5px;
+  border-radius: 8px;
+  background: #3c2026;
+  color: #fde6e9;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.lm-step-bar-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lm-step-bar-meta {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 10.5px;
+  color: #5f7557;
+  line-height: 1.15;
+}
+.lm-step-bar-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #201517;
+  line-height: 1.22;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Invisible Tactile Pulse Ring (replaces physical arrow cursor completely!) */
+.lm-tactile-ripple {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 230, 233, 0.48) 0%, rgba(122, 46, 46, 0.18) 55%, rgba(122, 46, 46, 0) 76%);
+  border: 1.2px solid rgba(60, 32, 38, 0.34);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 48;
+  will-change: transform, opacity;
+}
+
+/* ============================================================================
+   BEAT 8: AUTHENTIC LEAD-MAGNET BRAND LOCKUP & BLUR-SPRING FINALE
+   ============================================================================ */
+.promo-finale-card {
+  position: absolute;
+  top: 9.2%;
+  left: 6.5%;
+  width: 87%;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+}
+.promo-finale-card.interactive {
+  pointer-events: auto;
+}
+
+.lm-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  will-change: transform, opacity, filter;
+}
+.lm-brand-monogram {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #3c2026;
+  color: #fde6e9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px -4px rgba(54, 24, 30, 0.35);
+}
+.lm-brand-monogram svg {
+  width: 13px;
+  height: 13px;
+}
+.lm-brand-name {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: #201517;
+}
+
+.lm-finale-sub {
+  margin: 10px 0 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 13.8px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: #5f7557;
+  will-change: transform, opacity, filter;
+}
+
+.promo-finale-actions {
+  display: none;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.promo-finale-card.interactive .promo-finale-actions {
+  display: flex;
+}
+.promo-cta-primary {
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid rgba(253, 230, 233, 0.22);
+  background: #3c2026;
+  color: #fde6e9;
+  font-family: 'Manrope', 'VelaSansLocal', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px -6px rgba(54, 24, 30, 0.38);
+  cursor: pointer;
+}
+.promo-cta-primary:hover {
+  background: #522932;
+}
+.promo-cta-secondary {
+  padding: 9px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(90, 35, 46, 0.16);
+  background: rgba(255, 253, 249, 0.9);
+  color: #201517;
+  font-family: 'Manrope', 'VelaSansLocal', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   TABLET & MOBILE RESPONSIVE SCALING FOR 9:16 PROMO & TOUCH ERGONOMICS
+   ============================================================================ */
+@media (pointer: coarse) {
+  .promo-hud-btn {
+    padding: 8px 15px;
+    font-size: 12px;
+  }
+  .promo-play-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 13px;
+  }
+  .promo-ch-pill {
+    padding: 4.5px 9px;
+    font-size: 10.5px;
+  }
+  input[type='range'].promo-scrubber {
+    height: 5px;
+  }
+  input[type='range'].promo-scrubber::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+  }
+  input[type='range'].atelier-range {
+    height: 6px;
+  }
+  input[type='range'].atelier-range::-webkit-slider-thumb {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+@media (max-width: 700px) {
+  .promo-stage-badge {
+    display: none;
+  }
+  .promo-ext-top {
+    justify-content: flex-end;
+  }
+}
+
+/* Large Portrait Tablet (iPad Portrait 768x1024, 820x1180, 834x1194, 1024x1366):
+   9:16 card is ~500-540px wide -> scale inner UI up proportionally so text is crisp & editorial! */
+@media (min-width: 600px) and (min-height: 940px) {
+  .lm-cab-topbar {
+    top: 11px;
+    height: 40px;
+    padding: 0 11px 0 12px;
+  }
+  .lm-cab-brand-txt {
+    font-size: 13px;
+  }
+  .lm-cab-pill {
+    font-size: 10.5px;
+    padding: 3.5px 9px;
+  }
+  .lm-cat-header,
+  .lm-tc-header {
+    top: 60px;
+  }
+  .lm-sponge-hud {
+    top: 56px;
+    gap: 8px;
+  }
+  .lm-sponge-medallion {
+    width: 86px;
+    height: 40px;
+  }
+  .lm-sponge-name {
+    font-size: 15.5px;
+  }
+  .lm-rec-chip {
+    padding: 4px 5px;
+    font-size: 10.2px;
+  }
+  .lm-cstep-dot {
+    width: 35px;
+    height: 35px;
+  }
+  .lm-circle-track-bg,
+  .lm-circle-track-fill {
+    top: 19px;
+  }
+  .lm-cstep-lbl {
+    font-size: 10.5px;
+  }
+  .lm-step-bar,
+  .lm-tc-sheet {
+    bottom: 15px;
+    padding: 11px 15px;
+  }
+  .lm-step-bar-title,
+  .lm-tc-sheet-title {
+    font-size: 14px;
+  }
+}
+
+/* Compact Height Viewports (Tablet Landscape 1024x768 / 1180x820 & Compact Phones):
+   9:16 card is ~560-680px tall -> tighten top & bottom cards so 3D stage stays wide open! */
+@media (max-height: 820px) {
+  .lm-cab-topbar {
+    top: 6px;
+    height: 30px;
+    border-radius: 10px;
+  }
+  .lm-cab-brand-txt {
+    font-size: 10.5px;
+  }
+  .lm-cab-pill {
+    font-size: 8.5px;
+    padding: 2px 6px;
+  }
+  .lm-cat-header,
+  .lm-tc-header {
+    top: 41px;
+    gap: 4px;
+  }
+  .lm-headline-line {
+    font-size: clamp(15.5px, 2.35vh, 19px);
+  }
+  .lm-filter-chip {
+    padding: 2.5px 7px;
+    font-size: 8.8px;
+  }
+  .pr-cake-slot-title {
+    font-size: 9.4px;
+  }
+  .pr-cake-slot-sub {
+    font-size: 8.2px;
+  }
+  .lm-sponge-hud {
+    top: 40px;
+    gap: 4px;
+  }
+  .lm-sponge-card {
+    padding: 4px 7px 6px;
+    border-radius: 14px;
+  }
+  .lm-sponge-medallion {
+    width: 60px;
+    height: 26px;
+    margin-bottom: 2px;
+  }
+  .lm-sponge-title-row {
+    margin-bottom: 4px;
+    gap: 4px;
+  }
+  .lm-sponge-name {
+    font-size: 12px;
+  }
+  .lm-sponge-name .lm-plaque {
+    font-size: 11px;
+  }
+  .lm-sponge-tag,
+  .lm-sponge-yield {
+    font-size: 9px;
+  }
+  .lm-recipe-grid {
+    gap: 2.5px;
+  }
+  .lm-rec-chip {
+    padding: 2px 3px;
+    font-size: 7.9px;
+    border-radius: 5px;
+  }
+  .lm-cstep-dot {
+    width: 25px;
+    height: 25px;
+  }
+  .lm-cstep-dot svg {
+    width: 11.5px;
+    height: 11.5px;
+  }
+  .lm-circle-track-bg,
+  .lm-circle-track-fill {
+    top: 13.5px;
+  }
+  .lm-cstep-lbl {
+    font-size: 8.2px;
+  }
+  .lm-step-bar,
+  .lm-tc-sheet {
+    bottom: 8px;
+    padding: 6.5px 9px;
+    border-radius: 13px;
+  }
+  .lm-step-bar-num {
+    font-size: 9px;
+    padding: 2.5px 6px;
+  }
+  .lm-step-bar-meta,
+  .lm-tc-sheet-meta {
+    font-size: 9px;
+  }
+  .lm-step-bar-title,
+  .lm-tc-sheet-title {
+    font-size: 10.8px;
+  }
+  .pr-search-bar {
+    height: 38px;
+    border-radius: 12px;
+  }
+  .pr-search-text-wrap {
+    font-size: 11px;
+  }
+  .pr-result-card {
+    padding: 9px 11px;
+    border-radius: 13px;
+  }
+  .pr-res-title {
+    font-size: 11.8px;
+  }
+}
