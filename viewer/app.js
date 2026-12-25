@@ -11,8 +11,8 @@ import {
   createSpongeFoldScene,
   createSpongeBakeScene,
   createSpongeSliceScene,
-} from './process-scenes.js?v=26';
-import { createKeynotePromoDirector } from './promo-reel.js?v=26';
+} from './process-scenes.js?v=28';
+import { createKeynotePromoDirector } from './promo-reel.js?v=28';
 
 // ── Clean Monoline Atelier SVG Icons (Zero Cartoon Emojis) ──
 const ICONS = {

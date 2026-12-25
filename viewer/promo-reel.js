@@ -103,10 +103,17 @@ const ST = {
 };
 const FIN = 33.14;
 
+// V10 time-remap: story timeline is authored once; playback skips the dead catalog tail (6.0 -> 8.4 story).
+const SKIP_AT = 6.0;
+const SKIP = 2.40;
+const STORY_END = 36.60;
+const toStory = (p) => (p < SKIP_AT ? p : p + SKIP);
+const toPlay = (s) => (s < SKIP_AT ? s : (s < SKIP_AT + SKIP ? SKIP_AT : s - SKIP));
+
 export const PROMO_CHAPTERS = [
   { id: 'search',  t0: 0.00,  t1: 2.20,  short: '01 · Поиск' },
   { id: 'feed',    t0: 2.20,  t1: 4.25,  short: '02 · Выдача' },
-  { id: 'catalog', t0: 4.25,  t1: 8.55,  short: '03 · 6 тортов' },
+  { id: 'catalog', t0: 4.25,  t1: 8.40,  short: '03 · 6 тортов' },
   { id: 'stack',   t0: 8.55,  t1: 10.86, short: '04 · Сборка' },
   { id: 'layers',  t0: 10.86, t1: 14.65, short: '05 · Отскок слоёв' },
   { id: 'prep',    t0: 14.65, t1: 18.12, short: '06 · Продукты' },
@@ -117,11 +124,12 @@ export const PROMO_CHAPTERS = [
 const CATALOG_CAKES = [
   { id: 'snickers',  num: '01', file: '../glb_catalog/cat_02_snickers.glb?v=26',           title: 'Сникерс',            sub: 'карамель · арахис', tilt: -1.6 },
   { id: 'straw',     num: '02', file: '../glb_catalog/cat_03_strawberry_coconut.glb?v=26', title: 'Клубника · Кокос',   sub: 'клубника · мусс',   tilt:  1.4 },
-  { id: 'forest',    num: '03', file: '../glb_catalog/cat_04_black_forest.glb?v=26',       title: 'Чёрный лес',         sub: 'шоколад · вишня',   tilt: -1.3 },
-  { id: 'medovik',   num: '04', file: '../glb_catalog/cat_05_medovik.glb?v=26',            title: 'Медовик',            sub: 'мёд · сметана',     tilt:  1.5 },
-  { id: 'lemon',     num: '05', file: '../glb_catalog/cat_06_lemon_vanilla.glb?v=26',      title: 'Лимон · Ваниль',     sub: 'ваниль · курд',     tilt: -1.4 },
-  { id: 'raffaello', num: '06', file: '../glb_catalog/cat_01_raffaello.glb?v=26',          title: 'Малиновый Рафаэлло', sub: 'малина · кокос',    tilt:  1.6 },
+  { id: 'raffaello', num: '03', file: '../glb_catalog/cat_01_raffaello.glb?v=26',          title: 'Малиновый Рафаэлло', sub: 'малина · кокос',    tilt: -1.3 },
+  { id: 'forest',    num: '04', file: '../glb_catalog/cat_04_black_forest.glb?v=26',       title: 'Чёрный лес',         sub: 'шоколад · вишня',   tilt:  1.5 },
+  { id: 'medovik',   num: '05', file: '../glb_catalog/cat_05_medovik.glb?v=26',            title: 'Медовик',            sub: 'мёд · сметана',     tilt: -1.4 },
+  { id: 'lemon',     num: '06', file: '../glb_catalog/cat_06_lemon_vanilla.glb?v=26',      title: 'Лимон · Ваниль',     sub: 'ваниль · курд',     tilt:  1.6 },
 ];
+const CAT_TARGET = 2;
 
 const CIRCLE_STEPS = [
   {
@@ -187,15 +195,13 @@ const SFX_TIMELINE = [
   { id: 'v1_portal_k',  t: 3.74,  key: 'vr_magnetic_latch',         gain: 0.44, rate: 1.00 },
   { id: 'v1_portal_w',  t: 3.78,  key: 'vr_silk_pass',              gain: 0.38, rate: 1.04, dur: 0.75 },
 
-  // Act 2: Personal Cabinet bloom + silky 3.2s wave across all 6 rotating cakes -> portal into cake
+  // Act 2: Personal Cabinet bloom -> fast 01->03 focus -> press -> cake shoots up out of its card
   { id: 'v2_bloom',     t: 4.18,  key: 'vr_soft_unlock',            gain: 0.34, rate: 1.04, dur: 0.70 },
-  { id: 'v2_c0',        t: 5.05,  key: 'sfx_hover_sweep_tick',      gain: 0.19, rate: 0.94 },
-  { id: 'v2_c1',        t: 5.65,  key: 'sfx_hover_sweep_tick',      gain: 0.20, rate: 1.00 },
-  { id: 'v2_c2',        t: 6.25,  key: 'sfx_hover_sweep_tick',      gain: 0.21, rate: 1.06 },
-  { id: 'v2_c3',        t: 6.85,  key: 'sfx_hover_sweep_tick',      gain: 0.22, rate: 1.12 },
-  { id: 'v2_c4',        t: 7.45,  key: 'sfx_hover_sweep_tick',      gain: 0.23, rate: 1.18 },
-  { id: 'v2_c5_press',  t: 8.05,  key: 'vr_ceramic_snap',           gain: 0.46, rate: 1.00 },
-  { id: 'v2_open',      t: 8.10,  key: 'vr_soft_arc',               gain: 0.35, rate: 1.08, dur: 0.68 },
+  { id: 'v2_c0',        t: 4.92,  key: 'sfx_hover_sweep_tick',      gain: 0.20, rate: 1.00 },
+  { id: 'v2_c1',        t: 5.22,  key: 'sfx_hover_sweep_tick',      gain: 0.22, rate: 1.12 },
+  { id: 'v2_press',     t: 5.56,  key: 'vr_ceramic_snap',           gain: 0.48, rate: 1.00 },
+  { id: 'v2_shock',     t: 5.58,  key: 'vr_sub_velvet',             gain: 0.30, rate: 1.10, dur: 0.55 },
+  { id: 'v2_shoot',     t: 5.64,  key: 'vr_silk_pass',              gain: 0.42, rate: 1.18, dur: 0.50 },
 
   // Act 3: 7-layer waterfall -> elastic cushion -> plush studio-spring rebound -> wave 07..01
   { id: 'v3_board',     t: 8.50,  key: 'sfx_board_settle',          gain: 0.34, rate: 1.06, dur: 0.44 },
@@ -218,15 +224,12 @@ const SFX_TIMELINE = [
 
   // Act 4: Sponge levitates into top-center medallion + 8 bowls wave + Circular Nodes 02..05
   { id: 'v4_levitate',  t: 14.44, key: 'vr_soft_arc',               gain: 0.36, rate: 1.05, dur: 0.75 },
-  { id: 'v4_bowls',     t: 14.85, key: 'sfx_ceramic_mise_wave',     gain: 0.38, rate: 1.18, dur: 0.95 },
-  { id: 'v4_rattle',    t: 15.45, key: 'vr_micro_rattle',           gain: 0.22, rate: 0.96, dur: 0.75 },
-  { id: 'v4_i0',        t: 15.55, key: 'sfx_hover_sweep_tick',      gain: 0.19, rate: 0.96 },
-  { id: 'v4_i1',        t: 15.86, key: 'sfx_hover_sweep_tick',      gain: 0.19, rate: 1.02 },
-  { id: 'v4_i2',        t: 16.17, key: 'sfx_hover_sweep_tick',      gain: 0.20, rate: 1.08 },
-  { id: 'v4_i3',        t: 16.48, key: 'sfx_hover_sweep_tick',      gain: 0.20, rate: 1.14 },
-  { id: 'v4_i4',        t: 16.79, key: 'sfx_hover_sweep_tick',      gain: 0.21, rate: 1.20 },
-  { id: 'v4_i5',        t: 17.10, key: 'sfx_hover_sweep_tick',      gain: 0.21, rate: 1.26 },
-  { id: 'v4_i6',        t: 17.41, key: 'sfx_hover_sweep_tick',      gain: 0.22, rate: 1.32 },
+  { id: 'v4_bowls',     t: 15.02, key: 'sfx_ceramic_mise_wave',     gain: 0.40, rate: 1.22, dur: 0.95 },
+  { id: 'v4_cascade',   t: 15.10, key: 'vr_cascade_ui',             gain: 0.30, rate: 1.10, dur: 0.70 },
+  { id: 'v4_ripple',    t: 15.95, key: 'vr_glass_shimmer',          gain: 0.26, rate: 1.20, dur: 0.80 },
+  { id: 'v4_rattle',    t: 17.22, key: 'vr_micro_rattle',           gain: 0.24, rate: 1.05, dur: 0.60 },
+  { id: 'v4_converge',  t: 17.36, key: 'vr_silk_pass',              gain: 0.40, rate: 1.10, dur: 0.70 },
+  { id: 'v4_impact',    t: 18.10, key: 'vr_sub_velvet',             gain: 0.36, rate: 1.00, dur: 0.70 },
 
   { id: 'v4_c02',       t: 18.08, key: 'vr_ceramic_snap',           gain: 0.40, rate: 1.05 },
   { id: 'v4_w02',       t: 18.12, key: 'vr_velvet_swipe',           gain: 0.24, rate: 1.12, dur: 0.48 },
@@ -383,8 +386,9 @@ class PureMotionAudioEngine {
   seekTo(timeSec) {
     this.stopOneshots();
     this.firedSfx.clear();
+    const s = toStory(timeSec);
     SFX_TIMELINE.forEach((c) => {
-      if (c.t < timeSec - 0.04) this.firedSfx.add(c.id);
+      if (c.t < s - 0.04) this.firedSfx.add(c.id);
     });
   }
 
@@ -414,9 +418,10 @@ class PureMotionAudioEngine {
     };
   }
 
-  syncFrame(timeSec, isPlaying) {
+  syncFrame(playSec, isPlaying) {
     if (!this.ctx || !this.loaded || !isPlaying) return;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    const timeSec = toStory(playSec);
 
     for (const cue of SFX_TIMELINE) {
       if (timeSec >= cue.t && !this.firedSfx.has(cue.id)) {
@@ -827,7 +832,7 @@ export function createKeynotePromoDirector(ctx) {
     builders,
   } = ctx;
 
-  const DURATION = 36.60;
+  const DURATION = STORY_END - SKIP;
   const audio = new PureMotionAudioEngine();
 
   let active = false;
@@ -866,6 +871,8 @@ export function createKeynotePromoDirector(ctx) {
     <div class="lm-app-grid-tex"></div>
     <div class="lm-sage-drift" id="lm-sage-drift"></div>
     <div class="lm-focal-aura" id="lm-focal-aura"></div>
+    <div class="lm-shock-ring" id="lm-shock-ring"></div>
+    <div class="lm-shock-ring lm-shock-ring-2" id="lm-shock-ring-2"></div>
     <div class="lm-stage-mat" id="lm-stage-mat"></div>
     <div class="lm-cat-backgrid" id="lm-cat-backgrid">
       ${CATALOG_CAKES.map((_, idx) => `<div class="lm-cake-backcard" id="lm-bcard-${idx}"></div>`).join('')}
@@ -884,6 +891,8 @@ export function createKeynotePromoDirector(ctx) {
   const finaleLine2Words = ['кто', 'хочет', '[создавать]'];
 
   overlay.innerHTML = `
+    <!-- Whip-pan light streak (sells fast lateral scene hand-offs like a motion-blur swipe) -->
+    <div class="lm-whip-streak" id="lm-whip-streak"></div>
     <!-- Persistent Mobile Personal Cabinet Top Bar (pastrylibrary.ru /app) -->
     <div class="lm-cab-topbar" id="lm-cab-topbar">
       <div class="lm-cab-brand">
@@ -1071,6 +1080,8 @@ export function createKeynotePromoDirector(ctx) {
   const sageDriftEl = backdrop.querySelector('#lm-sage-drift');
   const focalAuraEl = backdrop.querySelector('#lm-focal-aura');
   const stageMatEl = backdrop.querySelector('#lm-stage-mat');
+  const shockEl = backdrop.querySelector('#lm-shock-ring');
+  const shockEl2 = backdrop.querySelector('#lm-shock-ring-2');
   const backCards = [0, 1, 2, 3, 4, 5].map((i) => backdrop.querySelector(`#lm-bcard-${i}`));
 
   const cabTopbarEl = overlay.querySelector('#lm-cab-topbar');
@@ -1272,7 +1283,7 @@ export function createKeynotePromoDirector(ctx) {
       audio.ensureContext();
       const ch = PROMO_CHAPTERS[Number(btn.dataset.ch)];
       if (ch) {
-        t = ch.t0 + 0.01;
+        t = toPlay(ch.t0) + 0.01;
         lastT = -1;
         if (paused) {
           paused = false;
@@ -1525,7 +1536,7 @@ export function createKeynotePromoDirector(ctx) {
       topSafe: 0.325,
       botSafe: 0.155,
       sideSafe: 0.128,
-      dolly: keys(time, 14.60, 1.02, ST.ing[1], 0.98),
+      dolly: keys(time, 14.60, 1.02, 17.25, 0.95, ST.ing[1], 0.80),
     });
 
     const vWhip = solveEditorialCamVectors({
@@ -1586,7 +1597,7 @@ export function createKeynotePromoDirector(ctx) {
     });
 
     const vFinale = solveEditorialCamVectors({
-      azim: keys(time, FIN, 0.46, DURATION, 0.58),
+      azim: keys(time, FIN, 0.46, STORY_END, 0.58),
       elev: 0.50,
       spanW: 0.156,
       spanH: 0.162,
@@ -1595,7 +1606,7 @@ export function createKeynotePromoDirector(ctx) {
       topSafe: 0.355,
       botSafe: 0.135,
       sideSafe: 0.255,
-      dolly: keys(time, FIN, 1.04, DURATION, 0.99),
+      dolly: keys(time, FIN, 1.04, STORY_END, 0.99),
     });
 
     // Plush 0.56s quintic `go()` camera blends — zero velocity jerks!
@@ -1622,22 +1633,56 @@ export function createKeynotePromoDirector(ctx) {
 
   // V9 strict Out-Then-In stage relay: stage lives only in [tIn, tEnd).
   // Outgoing fully gone AT tEnd, incoming starts AT tEnd — zero frames of two rigs stacked.
-  function applySilkyStageRelay(sceneObj, time, tIn, tEnd, lateralShift = 0.09) {
+  // V10 Stage relay with directed hand-off modes (reference-driven: the object itself is the transition).
+  //   inMode : 'whip' (whips in from camera-right) | 'zoom' (grows out of a convergence point) | 'rise'
+  //   outMode: 'whip' (accelerates out to camera-left) | 'hold' (stays, its own animation ends it)
+  const relayRight = new THREE.Vector3();
+  function applySilkyStageRelay(sceneObj, time, tIn, tEnd, opts = {}) {
     const { root: grp, matCache, shadowY: shY } = sceneObj;
+    const inMode = opts.inMode || 'whip';
+    const outMode = opts.outMode || 'whip';
     if (time < tIn || time >= tEnd) {
       grp.visible = false;
       setCachedMaterialsAlpha(matCache, 1.0);
       return 0.0;
     }
-    const inP = go(time, tIn, tIn + 0.26);
-    const outP = go(time, tEnd - 0.22, tEnd);
-    if (inP <= 0.002 || outP >= 0.998) {
-      grp.visible = false;
-      setCachedMaterialsAlpha(matCache, 1.0);
-      return 0.0;
+
+    const me = camera.matrixWorld.elements;
+    relayRight.set(me[0], me[1], me[2]).normalize();
+
+    let alpha = 1.0;
+    let sc = 1.0;
+    let rotY = 0.0;
+    let off = 0.0;
+    let dy = 0.0;
+
+    if (inMode === 'whip') {
+      const k = 1.0 - land(time, tIn, tIn + 0.36);
+      off += 0.50 * k;
+      rotY += 0.20 * k;
+      alpha *= go(time, tIn, tIn + 0.10);
+    } else if (inMode === 'zoom') {
+      const sp = Math.min(1.06, springCurve(time, tIn, 165, 15.5));
+      sc *= 0.26 + 0.74 * sp;
+      rotY += (1.0 - Math.min(1.0, sp)) * -0.55;
+      alpha *= go(time, tIn, tIn + 0.12);
+    } else {
+      const k = 1.0 - land(time, tIn, tIn + 0.45);
+      sc *= 0.93 + 0.07 * (1.0 - k);
+      dy -= 0.016 * k;
+      alpha *= go(time, tIn, tIn + 0.24);
     }
 
-    const alpha = inP * (1.0 - outP);
+    if (outMode === 'whip') {
+      const u = go(time, tEnd - 0.24, tEnd);
+      const e = u * u * u;
+      off -= 0.56 * e;
+      rotY -= 0.22 * e;
+      alpha *= 1.0 - go(time, tEnd - 0.08, tEnd);
+    } else {
+      alpha *= 1.0 - go(time, tEnd - 0.12, tEnd);
+    }
+
     if (alpha <= 0.004) {
       grp.visible = false;
       setCachedMaterialsAlpha(matCache, 1.0);
@@ -1646,15 +1691,8 @@ export function createKeynotePromoDirector(ctx) {
 
     grp.visible = true;
     setCachedMaterialsAlpha(matCache, alpha);
-
-    const glideIn = 1.0 - land(time, tIn, tIn + 0.42);
-    const dx = glideIn * lateralShift - outP * 0.10;
-    const dy = -glideIn * 0.014 - outP * 0.010;
-    const dz = glideIn * 0.030 - outP * 0.04;
-    const sc = (0.92 + 0.08 * (1.0 - glideIn)) * (1.0 - 0.08 * outP);
-
-    grp.position.set(dx, dy, dz);
-    grp.rotation.y = glideIn * 0.07 - outP * 0.07;
+    grp.position.set(relayRight.x * off, relayRight.y * off + dy, relayRight.z * off);
+    grp.rotation.y = rotY;
     grp.scale.setScalar(Math.max(0.001, sc));
 
     if (alpha > 0.52) {
@@ -1663,10 +1701,54 @@ export function createKeynotePromoDirector(ctx) {
     return alpha;
   }
 
+  // Shockwave rings (reference 2: radial pulse on every story hit) + whip light streak (reference 1 motion-blur swipe)
+  const SHOCKS = [
+    { t: 5.58, x: 0.80, y: 0.37, s: 1.6 },
+    { t: 10.84, x: 0.50, y: 0.58, s: 2.6 },
+    { t: 14.42, x: 0.50, y: 0.70, s: 2.2 },
+    { t: 18.12, x: 0.50, y: 0.60, s: 3.0 },
+    { t: FIN + 0.48, x: 0.50, y: 0.64, s: 3.2 },
+  ];
+  const STREAKS = [ST.fold[0], ST.bake[0], ST.slice[0], FIN];
+
+  function paintShock(el, time, delay) {
+    for (let i = 0; i < SHOCKS.length; i++) {
+      const ev = SHOCKS[i];
+      const dt = time - ev.t - delay;
+      if (dt >= 0.0 && dt <= 0.72) {
+        const u = dt / 0.72;
+        const grow = 1.0 - Math.pow(1.0 - u, 3.0);
+        const sc = 0.18 + grow * ev.s;
+        el.style.opacity = ((1.0 - u) * (delay > 0 ? 0.32 : 0.55)).toFixed(3);
+        el.style.transform = `translate3d(${(cachedW * ev.x - 80).toFixed(1)}px, ${(cachedH * ev.y - 80).toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+        return;
+      }
+    }
+    el.style.opacity = '0';
+  }
+
+  function updateShockAndStreak(time) {
+    paintShock(shockEl, time, 0.0);
+    paintShock(shockEl2, time, 0.11);
+    const streakEl = overlay.querySelector('#lm-whip-streak');
+    for (let i = 0; i < STREAKS.length; i++) {
+      const T = STREAKS[i];
+      const dt = time - (T - 0.20);
+      if (dt >= 0.0 && dt <= 0.40) {
+        const u = dt / 0.40;
+        const x = 115 - 245 * (u * u * (3.0 - 2.0 * u));
+        streakEl.style.opacity = (Math.sin(u * Math.PI) * 0.85).toFixed(3);
+        streakEl.style.transform = `translate3d(${x.toFixed(1)}%, 0, 0) skewX(-14deg)`;
+        return;
+      }
+    }
+    streakEl.style.opacity = '0';
+  }
+
   const TACTILE_RIPPLES = [
     { t: 2.12, getPos: (W, H) => ({ x: W * 0.865, y: H * 0.445 + 23 }) },
     { t: 3.74, getPos: (W, H) => ({ x: W * 0.50,  y: H * 0.270 }) },
-    { t: 8.05, getPos: (W, H) => ({ x: W * 0.79,  y: H * 0.645 }) },
+    { t: 5.56, getPos: (W, H) => ({ x: W * 0.80,  y: H * 0.37 }) },
     { t: 14.36, getPos: (W, H) => ({ x: W * 0.50, y: H * 0.715 }) },
     { t: ST.whip[0] - 0.04, getPos: () => cachedCircleCenters[1] },
     { t: ST.fold[0] - 0.04, getPos: () => cachedCircleCenters[2] },
@@ -1694,9 +1776,11 @@ export function createKeynotePromoDirector(ctx) {
   // ==========================================================================
   // MASTER DETERMINISTIC V8 FRAME EVALUATOR (60–120 FPS LOCKED, ZERO REFLOW!)
   // ==========================================================================
-  function applyDirectorFrame(time) {
+  function applyDirectorFrame(playT) {
+    const time = toStory(playT);
     hideAndResetAll3DGroups();
     resetAllDOMLayers();
+    updateShockAndStreak(time);
 
     const W = cachedW;
     const H = cachedH;
@@ -1714,7 +1798,7 @@ export function createKeynotePromoDirector(ctx) {
       stageMatEl.style.transform = `scale(${(0.975 + 0.025 * matAlpha).toFixed(4)})`;
     }
 
-    const catLightMix = go(time, 4.00, 4.55) * (1.0 - go(time, 8.15, 8.65));
+    const catLightMix = go(time, 4.00, 4.55) * (1.0 - go(time, 5.62, 5.98));
     const ovenWarmMix = go(time, ST.bake[0], ST.bake[0] + 0.45) * (1.0 - go(time, ST.bake[1] - 0.25, ST.bake[1]));
     applyStudioLighting(ovenWarmMix * 0.62, catLightMix);
 
@@ -1810,19 +1894,19 @@ export function createKeynotePromoDirector(ctx) {
     }
 
     // ────────────────────────────────────────────────────────────────────────
-    // ACT 2 (4.02 .. 8.82s):
-    // PERSONAL CABINET EMERGES FROM PORTAL + SILKY 3.2s WAVE ACROSS ALL 6 CAKES!
+    // ACT 2 (4.02 .. 6.00 story): CABINET -> FAST 01->03 FOCUS -> PRESS -> CAKE SHOOTS UP OUT OF ITS CARD
+    // (match-on-action: it leaves through the top edge, its layers fall back in from the top in Act 3)
     // ────────────────────────────────────────────────────────────────────────
-    if (time >= 4.02 && time < 8.84) {
+    if (time >= 4.02 && time < 6.02) {
       const cat = preloaded.catalog;
       cat.root.visible = true;
 
       const catIn = go(time, 4.20, 4.72);
-      const catOut = go(time, 8.08, 8.44);
+      const catOut = go(time, 5.60, 5.95);
       const catHeadAlpha = catIn * (1.0 - catOut);
       catHeaderEl.style.opacity = catHeadAlpha.toFixed(3);
-      catHeaderEl.style.transform = `translate3d(0, ${((1.0 - catIn) * 12.0 - catOut * 12.0).toFixed(2)}px, 0)`;
-      animateWordTokensGPU(catWordEls, time, 4.10, 8.10, 0.09);
+      catHeaderEl.style.transform = `translate3d(0, ${((1.0 - catIn) * 12.0 - catOut * 16.0).toFixed(2)}px, 0)`;
+      animateWordTokensGPU(catWordEls, time, 4.10, 5.58, 0.07);
 
       const CAT_FOV = 22;
       const CAT_DIST = 1.65;
@@ -1833,21 +1917,19 @@ export function createKeynotePromoDirector(ctx) {
       const rowTops = [0.232, 0.232 + 0.284];
       const cardHFrac = 0.268;
 
-      // Reel_02 continuous world breathing zoom (`0.94 -> 1.0 -> 1.03 -> 1.18` portal widen!)
-      const worldZoom = keys(time, 4.02, 0.90, 4.85, 1.00, 8.02, 1.028, 8.76, 1.18);
-      // Silky 3.23s monotonic Hermite focus wave across cakes 0 -> 1 -> 2 -> 3 -> 4 -> 5!
+      const worldZoom = keys(time, 4.02, 0.90, 4.85, 1.00, 5.55, 1.025, 6.00, 1.10);
+      // Fast decisive focus: 01 -> 02 -> 03 in ~0.75s, then lock on the target
       const catWavePos = keys(time,
-        4.82, -0.65,
-        5.45,  0.50,
-        6.10,  1.65,
-        6.75,  2.80,
-        7.40,  3.95,
-        8.05,  5.00
+        4.78, -0.60,
+        5.06,  0.70,
+        5.34,  1.70,
+        5.52,  2.00
       );
-      const press6 = pulse(time, 8.10, 0.11);
+      const pressT = pulse(time, 5.56, 0.09);
+      const shootE = Math.pow(go(time, 5.60, 5.98), 2.2);
 
       cat.items.forEach((item, idx) => {
-        const pIn = land(time, 4.22 + idx * 0.075, 4.86 + idx * 0.075);
+        const pIn = land(time, 4.22 + idx * 0.06, 4.82 + idx * 0.06);
         if (pIn <= 0.002) {
           item.holder.visible = false;
           return;
@@ -1855,29 +1937,38 @@ export function createKeynotePromoDirector(ctx) {
 
         const col = idx % 3;
         const row = Math.floor(idx / 3);
-        const isTarget = idx === 5;
+        const isTarget = idx === CAT_TARGET;
 
-        const wave = time >= 4.75 ? pulse(catWavePos, idx, 0.62) : 0.0;
-        const pressAmt = isTarget ? press6 : 0.0;
-        const alpha = go(time, 4.22 + idx * 0.075, 4.60 + idx * 0.075) * (1.0 - catOut);
+        const wave = time >= 4.75 ? pulse(catWavePos, idx, 0.55) : 0.0;
+        const pressAmt = isTarget ? pressT : 0.0;
+        const alphaIn = go(time, 4.22 + idx * 0.06, 4.56 + idx * 0.06);
+        const alpha = isTarget ? alphaIn * (1.0 - go(time, 5.88, 5.99)) : alphaIn * (1.0 - catOut);
 
-        // Continuous spatial zoom-through expansion from center (`worldZoom`)
-        const radX = (col - 1) * ((worldZoom - 1.0) * 85.0 - 18.0 * (1.0 - pIn));
-        const radY = (row - 0.5) * ((worldZoom - 1.0) * 95.0 - 18.0 * (1.0 - pIn)) - wave * 6.0 + pressAmt * 2.5;
-        const cardRot = item.meta.tilt * (1.0 - pIn);
-        const cardSc = (0.86 + 0.14 * pIn) * worldZoom * (1.0 + wave * 0.042 - pressAmt * 0.065);
+        // Non-target cards are pushed radially away from the chosen card
+        const dCol = col - (CAT_TARGET % 3);
+        const dRow = row - Math.floor(CAT_TARGET / 3);
+        const dLen = Math.max(0.001, Math.hypot(dCol, dRow));
+        const scatter = isTarget ? 0.0 : catOut * catOut * 150.0;
+
+        const radX = (col - 1) * ((worldZoom - 1.0) * 85.0 - 18.0 * (1.0 - pIn)) + (dCol / dLen) * scatter;
+        const radY = (row - 0.5) * ((worldZoom - 1.0) * 95.0 - 18.0 * (1.0 - pIn)) - wave * 6.0 + pressAmt * 2.5
+          + (dRow / dLen) * scatter - (isTarget ? shootE * H * 0.42 : 0.0);
+        const cardRot = item.meta.tilt * (1.0 - pIn) + (isTarget ? 0.0 : (dCol >= 0 ? 1 : -1) * catOut * 9.0);
+        const cardSc = (0.86 + 0.14 * pIn) * worldZoom * (1.0 + wave * 0.05 - pressAmt * 0.07)
+          * (isTarget ? 1.0 + 0.10 * shootE : 1.0 - 0.18 * catOut);
 
         const bCard = backCards[idx];
         const fSlot = catSlots[idx];
         const tfStr = `translate3d(${radX.toFixed(2)}px, ${radY.toFixed(2)}px, 0) scale(${cardSc.toFixed(4)}) rotate(${cardRot.toFixed(2)}deg)`;
+        const cardAlpha = isTarget ? alphaIn * (1.0 - catOut) : alpha;
 
-        bCard.style.opacity = alpha.toFixed(3);
+        bCard.style.opacity = cardAlpha.toFixed(3);
         bCard.style.transform = tfStr;
         bCard.style.boxShadow = wave > 0.06
           ? `0 20px 38px -10px rgba(60, 32, 38, ${(0.11 + 0.16 * wave).toFixed(2)}), 0 0 0 1.8px rgba(122, 46, 46, ${(0.45 * wave).toFixed(2)})`
           : '';
 
-        fSlot.style.opacity = alpha.toFixed(3);
+        fSlot.style.opacity = cardAlpha.toFixed(3);
         fSlot.style.transform = tfStr;
 
         const screenXFrac = colCenters[col] + (radX / W);
@@ -1892,7 +1983,8 @@ export function createKeynotePromoDirector(ctx) {
         const cakeScale = baseScale
           * Math.max(0.01, 0.74 + 0.26 * pIn)
           * worldZoom
-          * (1.0 + 0.10 * wave - 0.06 * pressAmt);
+          * (1.0 + 0.12 * wave - 0.07 * pressAmt)
+          * (isTarget ? 1.0 + 0.55 * shootE : 1.0);
 
         if (alpha <= 0.008) {
           item.holder.visible = false;
@@ -1902,7 +1994,7 @@ export function createKeynotePromoDirector(ctx) {
           setCachedMaterialsAlpha(item.matCache, alpha);
           item.holder.position.set(worldX, worldY - 0.030 * cakeScale, 0);
           item.holder.scale.setScalar(cakeScale);
-          item.model.rotation.set(0, time * 0.92 + idx * 0.95 + wave * 0.32, 0);
+          item.model.rotation.set(0, time * 0.92 + idx * 0.95 + wave * 0.32 + (isTarget ? shootE * 5.0 : 0.0), 0);
         }
       });
     }
@@ -2098,32 +2190,23 @@ export function createKeynotePromoDirector(ctx) {
         cDotEls[idx].style.transform = cPulse > 0.005 ? `scale(${(1.0 - 0.13 * cPulse).toFixed(4)})` : 'scale(1)';
       });
 
-      // 3. Continuous Hermite Wave across 8 Bowls & 8 Recipe Gram Chips (`15.40 .. 17.68s`)
-      const ingWavePos = keys(time,
-        15.55, -0.45,
-        16.20,  2.00,
-        16.95,  4.75,
-        17.70,  7.15
-      );
-      const activeSweepOrd = Math.max(0, Math.min(7, Math.round(ingWavePos)));
-      const activeBowlIdx = ING_SWEEP_BOWL_ORDER[activeSweepOrd];
-
+      // 3. Ingredient cascade: each recipe chip lights up exactly when its bowl lands (no item-by-item tour)
+      const ingLandT = (i) => 15.06 + i * 0.055;
       RECIPE_CHIPS.forEach((rc, chipI) => {
         const chipEl = recChipEls[chipI];
-        const ordOfBowl = ING_SWEEP_BOWL_ORDER.indexOf(rc.bowlIdx);
-        const isCurrentWave = activeStepIdx === 0 && time >= 15.58 && rc.bowlIdx === activeBowlIdx && time < 17.80;
-        const isChecked = activeStepIdx > 0 || (time >= 15.58 && ingWavePos > ordOfBowl + 0.45);
-        chipEl.classList.toggle('active', isCurrentWave);
-        chipEl.classList.toggle('checked', !isCurrentWave && isChecked);
+        const tl = ingLandT(rc.bowlIdx) + 0.12;
+        const isFlash = activeStepIdx === 0 && time >= tl && time < tl + 0.26;
+        const isChecked = activeStepIdx > 0 || time >= tl + 0.26;
+        chipEl.classList.toggle('active', isFlash);
+        chipEl.classList.toggle('checked', !isFlash && isChecked);
       });
 
       // 4. Bottom Live Step Strip + `Reel_04` Live 14-Bar Motion Waveform!
       const stMeta = CIRCLE_STEPS[activeStepIdx];
       sbarNumEl.textContent = `${stMeta.num} / 05`;
-      if (activeStepIdx === 0 && time >= 15.58) {
-        const chipMeta = RECIPE_CHIPS.find((r) => r.bowlIdx === activeBowlIdx) || RECIPE_CHIPS[0];
-        sbarMetaEl.textContent = chipMeta.note;
-        sbarTitleEl.textContent = `${chipMeta.fullName} — ${chipMeta.gram}`;
+      if (activeStepIdx === 0) {
+        sbarMetaEl.textContent = 'Мизансцена · всё по граммовкам';
+        sbarTitleEl.textContent = '8 ингредиентов — 417 г';
       } else {
         sbarMetaEl.textContent = stMeta.meta;
         sbarTitleEl.textContent = stMeta.desc;
@@ -2134,47 +2217,61 @@ export function createKeynotePromoDirector(ctx) {
         waveBars[wi].style.transform = `scaleY(${amp.toFixed(3)})`;
       }
 
-      // ── STAGE 01 (14.72 .. 18.08s): 8-INGREDIENT BOWLS WAVE (lateralShift=0) ──
-      const vis1 = applySilkyStageRelay(preloaded.ing, time, ST.ing[0], ST.ing[1], 0.0);
+      // ── STAGE 01: SPRING CASCADE -> ONE RADIAL RIPPLE -> ALL 8 CONVERGE INTO ONE POINT ("all in one bowl") ──
+      const vis1 = applySilkyStageRelay(preloaded.ing, time, ST.ing[0], ST.ing[1], { inMode: 'rise', outMode: 'hold' });
       if (vis1 > 0) {
         const ing = preloaded.ing;
-        ing.root.rotation.y += -0.25;
+        ing.root.rotation.y += -0.25 + (time - ST.ing[0]) * 0.05;
         const gridCoords = [
           [-0.330, -0.116], [-0.110, -0.116], [0.110, -0.116], [0.330, -0.116],
           [-0.330,  0.116], [-0.110,  0.116], [0.110,  0.116], [0.330,  0.116],
         ];
         const platMesh = ing.root.children[0];
         const itemHolders = ing.root.children.slice(1);
+        const sinkK = go(time, 17.52, 18.06);
         platMesh.visible = true;
-        platMesh.position.y = 0;
-        platMesh.scale.setScalar(1.0);
+        platMesh.position.y = -0.07 * sinkK * sinkK;
+        platMesh.scale.setScalar(1.0 - 0.18 * sinkK);
 
         itemHolders.forEach((holder, idx) => {
-          const pItem = land(time, 15.04 + idx * 0.070, 15.56 + idx * 0.070);
-          if (pItem <= 0.002) {
+          const tl = ingLandT(idx);
+          if (time < tl) {
             holder.visible = false;
             return;
           }
-          holder.visible = true;
-
-          const orderPos = ING_SWEEP_BOWL_ORDER.indexOf(idx);
-          const wave = (time >= 15.55 && orderPos >= 0) ? pulse(ingWavePos, orderPos, 0.58) : 0.0;
-
           const [gx, gz] = gridCoords[idx];
-          holder.position.set(gx, (1.0 - pItem) * 0.024 + wave * 0.015, gz);
-          holder.scale.setScalar(Math.max(0.001, (0.64 + 0.36 * pItem) * (1.0 + wave * 0.10)));
-          holder.rotation.y = (1.0 - pItem) * -0.16;
+          // a) bouncy drop-in from above
+          const sp = springCurve(time, tl, 175, 12.5);
+          let y = Math.max(-0.003, (1.0 - sp) * 0.10);
+          let s = 0.55 + 0.45 * Math.min(1.0, sp);
+          // b) single radial ripple from the board centre outward
+          const d = Math.min(1.0, Math.hypot(gx / 0.33, gz / 0.116) / Math.SQRT2);
+          const rip = pulse(time, 15.95 + d * 0.40, 0.12);
+          y += rip * 0.024;
+          s *= 1.0 + 0.12 * rip;
+          // c) convergence into one point, outer bowls first
+          const tc0 = 17.12 + (1.0 - d) * 0.20 + idx * 0.016;
+          const cu = go(time, tc0, tc0 + 0.66);
+          if (cu >= 0.995) {
+            holder.visible = false;
+            return;
+          }
+          const ce = Math.pow(cu, 2.3);
+          holder.visible = true;
+          holder.position.set(gx * (1.0 - ce), y * (1.0 - ce) + 0.11 * ce + Math.sin(cu * Math.PI) * 0.07, gz * (1.0 - ce));
+          holder.scale.setScalar(Math.max(0.001, s * (1.0 - 0.90 * ce)));
+          holder.rotation.y = ce * 4.5;
         });
       }
 
       // ── STAGE 02 (17.64 .. 19.86s): PLANETARY STAND MIXER + 38° SUGAR STREAM ──
-      const vis2 = applySilkyStageRelay(preloaded.whip, time, ST.whip[0], ST.whip[1]);
+      const vis2 = applySilkyStageRelay(preloaded.whip, time, ST.whip[0], ST.whip[1], { inMode: 'zoom', outMode: 'whip' });
       if (vis2 > 0) {
         preloaded.whip.setPromoProgress(clamp01((time - ST.whip[0]) / (ST.whip[1] - ST.whip[0])));
       }
 
       // ── STAGE 03 (19.40 .. 21.60s): CREAMY-WHITE MILK POUR -> 36° SPATULA J-FOLDS ──
-      const vis3 = applySilkyStageRelay(preloaded.fold, time, ST.fold[0], ST.fold[1]);
+      const vis3 = applySilkyStageRelay(preloaded.fold, time, ST.fold[0], ST.fold[1], { inMode: 'whip', outMode: 'whip' });
       if (vis3 > 0) {
         preloaded.fold.setPromoProgress(clamp01((time - ST.fold[0]) / (ST.fold[1] - ST.fold[0])));
       }
@@ -2186,7 +2283,7 @@ export function createKeynotePromoDirector(ctx) {
       }
 
       // ── STAGE 05 (22.80 .. 25.04s): SATIN-STEEL SAW SLICE & 4-DISC FAN ──
-      const vis5 = applySilkyStageRelay(preloaded.slice, time, ST.slice[0], ST.slice[1]);
+      const vis5 = applySilkyStageRelay(preloaded.slice, time, ST.slice[0], ST.slice[1], { inMode: 'whip', outMode: 'whip' });
       if (vis5 > 0) {
         preloaded.slice.setPromoProgress(clamp01((time - ST.slice[0]) / (ST.slice[1] - ST.slice[0])));
       }
@@ -2207,7 +2304,7 @@ export function createKeynotePromoDirector(ctx) {
       cakeRoot.visible = true;
       setCachedMaterialsAlpha(preloaded.cakeRootMatCache, alphaIn);
       cakeRoot.position.set((1.0 - spEnter) * 0.08, -(1.0 - spEnter) * 0.018, 0);
-      cakeRoot.rotation.y = keys(time, FIN, -0.30, DURATION, 0.22);
+      cakeRoot.rotation.y = keys(time, FIN, -0.30, STORY_END, 0.22);
       const baseSc = 0.88 + 0.12 * spEnter;
       cakeRoot.scale.set(
         baseSc * (1.0 + cush * 0.022),
@@ -2242,7 +2339,7 @@ export function createKeynotePromoDirector(ctx) {
       finSubEl.style.opacity = subIn.toFixed(3);
       finSubEl.style.transform = `translate3d(0, ${((1.0 - subSp) * 9.0).toFixed(2)}px, 0)`;
 
-      if (time >= DURATION - 0.10) {
+      if (time >= STORY_END - 0.10) {
         finaleEl.classList.add('interactive');
       }
     }
@@ -2250,9 +2347,9 @@ export function createKeynotePromoDirector(ctx) {
     updateTactileRipple(time, W, H);
 
     if (!isScrubbing) {
-      scrubberEl.value = String(Math.round((time / DURATION) * 1000));
+      scrubberEl.value = String(Math.round((playT / DURATION) * 1000));
     }
-    timeEl.textContent = `${formatMMSS(time)} / ${formatMMSS(DURATION)}`;
+    timeEl.textContent = `${formatMMSS(playT)} / ${formatMMSS(DURATION)}`;
     chapterBtns.forEach((btn, idx) => {
       const ch = PROMO_CHAPTERS[idx];
       btn.classList.toggle('active', Boolean(ch && time >= ch.t0 && time < ch.t1));

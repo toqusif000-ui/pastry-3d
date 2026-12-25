@@ -1554,6 +1554,43 @@ body.promo-mode #canvas-container {
   z-index: 2;
 }
 
+/* V10 shockwave rings behind the 3D canvas (reference 2 radial pulse on story hits) */
+.lm-shock-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: 2px solid rgba(122, 46, 46, 0.42);
+  background: radial-gradient(circle, rgba(253, 230, 233, 0) 52%, rgba(253, 230, 233, 0.55) 68%, rgba(253, 230, 233, 0) 74%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.lm-shock-ring-2 {
+  border-color: rgba(95, 117, 87, 0.38);
+  border-width: 1.5px;
+}
+
+/* V10 whip-pan light streak above the 3D canvas (reference 1 motion-blur swipe) */
+.lm-whip-streak {
+  position: absolute;
+  top: 24%;
+  left: 0;
+  width: 75%;
+  height: 60%;
+  background: linear-gradient(90deg,
+    rgba(255, 253, 249, 0) 0%,
+    rgba(255, 253, 249, 0.55) 38%,
+    rgba(255, 250, 244, 0.92) 50%,
+    rgba(255, 253, 249, 0.55) 62%,
+    rgba(255, 253, 249, 0) 100%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
 .lm-focal-aura {
   position: absolute;
   left: 50%;
