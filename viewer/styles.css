@@ -4036,6 +4036,9 @@ body.promo-mode #cz-gallery-backdrop {
 
 /* Harmonize legacy controls (.cam-pills, .play-toggle, .atelier-range, .hover-loupe, .callout-3d) with V11 Cozy Theme */
 .atelier-shell.cozy-gallery-mode .cam-pills {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
   background: var(--cz-oat);
   border-color: var(--cz-border);
   border-radius: 99px;
@@ -4046,6 +4049,8 @@ body.promo-mode #cz-gallery-backdrop {
   border-radius: 99px;
   padding: 4.5px 10px;
   color: var(--cz-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .atelier-shell.cozy-gallery-mode .cam-pill.active {
   background: #ffffff;
@@ -4161,5 +4166,699 @@ body.promo-mode #cz-gallery-backdrop {
   }
   .cz-ing-grid {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ============================================================================
+   V12 GUIDED FULL-CAKE ROADMAP & SPACIOUS 2-COLUMN TECHCARD COOKING WORKSPACE
+   - Whole-Cake Progress Rail (1..8 stages) shows where you are & what's next
+   - 3D layer/rig smoothly lifts into upper open stage at a calm zoomed-out scale
+   - Spacious 2-column Techcard + Chef Action Deck (never cramped!)
+   ============================================================================ */
+
+/* Primary «Приготовить поэтапно» button on Main Cake Dock */
+.cz-btn-cook-guided {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 17px;
+  border-radius: 15px;
+  border: 1px solid rgba(253, 230, 233, 0.28);
+  background: var(--cz-cherry);
+  color: var(--cz-blush);
+  font-family: var(--cz-font);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -6px rgba(60, 32, 38, 0.45);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.cz-btn-cook-guided:hover {
+  background: var(--cz-cherry-hover);
+  transform: translateY(-1px);
+}
+.cz-btn-cook-guided svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cz-btn-layers-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 15px;
+  border-radius: 15px;
+  border: 1px solid var(--cz-border-strong);
+  background: #ffffff;
+  color: var(--cz-ink);
+  font-family: var(--cz-font);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.cz-btn-layers-secondary:hover,
+.cz-btn-layers-secondary.open {
+  border-color: var(--cz-cherry);
+  background: var(--cz-blush-soft);
+}
+.cz-btn-layers-secondary svg {
+  width: 15px;
+  height: 15px;
+  color: var(--cz-cherry);
+}
+.cz-btn-layers-secondary .cz-swatch-dots i {
+  border-color: #ffffff;
+}
+
+/* Custom sleek cocoa scrollbars across all cozy drawers & techcard lists (zero ugly Windows grey scrollbars!) */
+.cz-layer-stack-drawer,
+.cz-cakes-drawer,
+.cz-econ-modal,
+.cz-cake-rail,
+.cz-cst-list,
+.cz-ing-grid {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(90, 44, 50, 0.24) transparent;
+}
+.cz-layer-stack-drawer::-webkit-scrollbar,
+.cz-cakes-drawer::-webkit-scrollbar,
+.cz-econ-modal::-webkit-scrollbar,
+.cz-cake-rail::-webkit-scrollbar,
+.cz-cst-list::-webkit-scrollbar,
+.cz-ing-grid::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.cz-layer-stack-drawer::-webkit-scrollbar-button,
+.cz-cakes-drawer::-webkit-scrollbar-button,
+.cz-econ-modal::-webkit-scrollbar-button,
+.cz-cake-rail::-webkit-scrollbar-button,
+.cz-cst-list::-webkit-scrollbar-button,
+.cz-ing-grid::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.cz-layer-stack-drawer::-webkit-scrollbar-track,
+.cz-cakes-drawer::-webkit-scrollbar-track,
+.cz-econ-modal::-webkit-scrollbar-track,
+.cz-cake-rail::-webkit-scrollbar-track,
+.cz-cst-list::-webkit-scrollbar-track,
+.cz-ing-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cz-layer-stack-drawer::-webkit-scrollbar-thumb,
+.cz-cakes-drawer::-webkit-scrollbar-thumb,
+.cz-econ-modal::-webkit-scrollbar-thumb,
+.cz-cake-rail::-webkit-scrollbar-thumb,
+.cz-cst-list::-webkit-scrollbar-thumb,
+.cz-ing-grid::-webkit-scrollbar-thumb {
+  background: rgba(90, 44, 50, 0.24);
+  border-radius: 99px;
+}
+
+/* Roadmap Drawer Start CTA & All-8-Rows No-Scroll Fit */
+.cz-roadmap-drawer {
+  max-height: calc(100vh - 104px);
+  gap: 6px;
+  padding: 12px 13px;
+}
+@media (min-width: 960px) {
+  .cz-roadmap-drawer.cake-side-peek {
+    width: 436px;
+    left: max(20px, calc(50% - 476px));
+  }
+}
+.cz-roadmap-drawer .cz-layer-stack-list {
+  gap: 5px;
+}
+.cz-roadmap-drawer .cz-layer-item {
+  padding: 7.5px 11px;
+}
+
+.cz-roadmap-hero-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--cz-cherry);
+  background: var(--cz-cherry);
+  color: var(--cz-blush);
+  font-family: var(--cz-font);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -8px rgba(60, 32, 38, 0.45);
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+.cz-roadmap-hero-cta:hover {
+  background: var(--cz-cherry-hover);
+  transform: translateY(-1px);
+}
+.cz-roadmap-hero-cta small {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(253, 230, 233, 0.78);
+  margin-top: 1px;
+}
+
+.cz-layer-item.done-stage {
+  background: var(--cz-sage-bg);
+  border-color: rgba(95, 117, 87, 0.36);
+}
+.cz-li-done-pill {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--cz-sage);
+  color: #ffffff;
+}
+
+/* ── WHOLE-CAKE PROGRESS RAIL (Left Rail on >= 1024px, Top Horizontal Strip on < 1024px) ── */
+.cz-cake-rail {
+  position: absolute;
+  top: calc(66px + env(safe-area-inset-top, 0px));
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  width: 242px;
+  max-height: calc(100vh - 96px);
+  z-index: 27;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 11px;
+  border-radius: 22px;
+  background: rgba(255, 253, 249, 0.94);
+  border: 1px solid var(--cz-border-strong);
+  box-shadow: var(--cz-shadow);
+  overflow-y: auto;
+  animation: czFadeIn 0.2s ease-out;
+}
+
+.cz-rail-head {
+  padding: 0 3px 6px;
+  border-bottom: 1px solid var(--cz-border);
+}
+.cz-rail-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cz-rail-head small {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cz-sage);
+}
+.cz-rail-pct {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--cz-cherry);
+}
+.cz-rail-bar {
+  margin-top: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--cz-oat);
+  overflow: hidden;
+}
+.cz-rail-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--cz-sage), var(--cz-cherry));
+  transition: width 0.28s ease;
+}
+
+.cz-rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cz-rail-step {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6.5px 8px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: var(--cz-font);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.cz-rail-step:hover {
+  background: rgba(244, 236, 224, 0.72);
+  border-color: var(--cz-border);
+}
+.cz-rail-step.done {
+  background: rgba(95, 117, 87, 0.09);
+}
+.cz-rail-step.active {
+  background: var(--cz-cherry);
+  border-color: var(--cz-cherry);
+  box-shadow: 0 6px 16px -6px rgba(60, 32, 38, 0.42);
+}
+.cz-rail-step.next-up {
+  border-color: rgba(60, 32, 38, 0.20);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.cz-rs-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cz-border-strong);
+  background: #ffffff;
+  color: var(--cz-muted);
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cz-rail-step.done .cz-rs-badge {
+  background: var(--cz-sage);
+  border-color: var(--cz-sage);
+  color: #ffffff;
+}
+.cz-rail-step.active .cz-rs-badge {
+  background: var(--cz-blush);
+  border-color: var(--cz-blush);
+  color: var(--cz-cherry);
+}
+
+.cz-rs-info {
+  min-width: 0;
+}
+.cz-rs-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cz-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+.cz-rail-step.active .cz-rs-title {
+  color: #ffffff;
+}
+.cz-rs-sub {
+  display: block;
+  font-size: 10px;
+  color: var(--cz-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.cz-rail-step.active .cz-rs-sub {
+  color: rgba(253, 230, 233, 0.84);
+}
+
+.cz-rs-tag {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--cz-oat);
+  color: var(--cz-cherry);
+  white-space: nowrap;
+}
+.cz-rail-step.active .cz-rs-tag {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+/* Shift Zoom Pod up slightly in cooking mode so it stays alongside the lifted 3D model! */
+.cz-ui-root.cz-cooking-active .cz-zoom-pod {
+  top: 31%;
+}
+
+/* Offset bottom dock to the right of the 242px left Cake Progress Rail on wide screens */
+@media (min-width: 1024px) {
+  .cz-ui-root.cz-cooking-active .cz-bottom-area {
+    left: calc(270px + env(safe-area-inset-left, 0px));
+    right: calc(22px + env(safe-area-inset-right, 0px));
+  }
+}
+
+/* ── SPACIOUS 2-COLUMN TECHCARD & STEP COOKING WORKSPACE (.cz-cook-sheet) ── */
+.cz-cook-sheet {
+  pointer-events: auto;
+  width: min(880px, 100%);
+  padding: 9px 13px 10px;
+  border-radius: 22px;
+  background: rgba(255, 253, 249, 0.97);
+  border: 1px solid var(--cz-border-strong);
+  box-shadow: 0 22px 54px -14px rgba(34, 18, 21, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  animation: czCardRise 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cz-cs-toprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--cz-border);
+}
+
+.cz-cs-grid {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+/* Left Column: Always-visible Layer Techcard (Ingredients & Grams) */
+.cz-cs-techcard {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 9px;
+  border-radius: 15px;
+  background: rgba(244, 236, 224, 0.56);
+  border: 1px solid var(--cz-border);
+  min-width: 0;
+}
+
+.cz-cst-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cz-cst-head small {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cz-muted);
+}
+.cz-cst-checkall {
+  border: none;
+  background: transparent;
+  color: var(--cz-sage);
+  font-family: var(--cz-font);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.cz-cst-checkall:hover {
+  text-decoration: underline;
+}
+
+.cz-cst-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3.5px;
+  max-height: 196px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 3px;
+}
+
+.cz-cst-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 4.5px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(90, 44, 50, 0.09);
+  background: #ffffff;
+  font-family: var(--cz-font);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.13s ease;
+}
+.cz-cst-row:hover {
+  border-color: var(--cz-cherry);
+}
+.cz-cst-row.in-step {
+  background: #fff4f6;
+  border-color: rgba(158, 27, 59, 0.35);
+  border-left: 3px solid #9e1b3b;
+}
+.cz-cst-row.checked {
+  background: var(--cz-sage-bg);
+  border-color: rgba(95, 117, 87, 0.35);
+}
+.cz-cst-row.solo-active {
+  background: var(--cz-cherry);
+  border-color: var(--cz-cherry);
+}
+.cz-cst-row.solo-active .cz-cst-name,
+.cz-cst-row.solo-active .cz-cst-wt {
+  color: #ffffff;
+}
+
+.cz-cst-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cz-cst-left .cz-check-circle {
+  width: 15px;
+  height: 15px;
+  font-size: 9.5px;
+}
+.cz-cst-row.checked .cz-check-circle {
+  background: var(--cz-sage);
+  border-color: var(--cz-sage);
+  color: #ffffff;
+}
+.cz-cst-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--cz-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cz-cst-wt {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--cz-cherry);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cz-cst-row.checked .cz-cst-wt {
+  color: var(--cz-sage);
+}
+
+/* Right Column: Clear, Spacious Chef Step Instructions */
+.cz-cs-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cz-csm-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cz-csm-stepnum {
+  font-family: var(--cz-serif);
+  font-style: italic;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--cz-cherry);
+  margin-right: 2px;
+}
+.cz-regime-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--cz-oat);
+  border: 1px solid rgba(90, 44, 50, 0.11);
+  color: var(--cz-ink);
+  white-space: nowrap;
+}
+
+.cz-csm-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--cz-ink);
+  line-height: 1.22;
+}
+
+.cz-csm-text {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.43;
+  color: #2f2225;
+}
+
+.cz-csm-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 5.5px 9px;
+  border-radius: 11px;
+  background: rgba(95, 117, 87, 0.10);
+  border: 1px solid rgba(95, 117, 87, 0.24);
+  font-size: 11px;
+  line-height: 1.35;
+  color: #354630;
+  font-weight: 600;
+}
+.cz-csm-tip i {
+  font-style: normal;
+  color: var(--cz-sage);
+  font-weight: 800;
+}
+
+/* Compact 3D Animation Timeline inside Right Column */
+.cz-csm-timeline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: 13px;
+  background: rgba(244, 236, 224, 0.65);
+  border: 1px solid var(--cz-border);
+}
+.cz-csm-timeline .play-toggle {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+.cz-csm-timeline .cz-icon-close {
+  width: 28px;
+  height: 28px;
+}
+.cz-csm-timeline .scrubber-col {
+  flex: 1;
+  min-width: 0;
+}
+.cz-csm-timeline .phase-caption {
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cz-csm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+.cz-csm-actions .cz-dock-btn {
+  height: 37px;
+}
+.cz-csm-actions .cz-dock-btn.primary,
+.cz-csm-actions .cz-dock-btn.sage {
+  flex: 1 1 auto;
+}
+
+/* Portrait Tablet (< 1024px): Cake Progress Rail becomes a sleek Horizontal Top Strip under Topbar! */
+@media (max-width: 1023px) {
+  .cz-cake-rail {
+    top: calc(54px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .cz-cake-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .cz-rail-head {
+    padding: 0 8px 0 2px;
+    border-bottom: none;
+    border-right: 1px solid var(--cz-border);
+    flex-shrink: 0;
+  }
+  .cz-rail-bar {
+    width: 64px;
+  }
+  .cz-rail-list {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    padding-right: 18px;
+  }
+  .cz-cake-rail {
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 22px), rgba(0, 0, 0, 0.22) 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 22px), rgba(0, 0, 0, 0.22) 100%);
+  }
+  .cz-rail-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    padding: 4px 8.5px;
+    border-radius: 99px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cz-rs-sub,
+  .cz-rs-tag {
+    display: none;
+  }
+  .cz-cook-sheet {
+    width: min(820px, calc(100vw - 24px));
+  }
+  .cz-cs-grid {
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 11px;
+  }
+}
+
+/* Narrow Smartphones (<= 680px): Stack compactly */
+@media (max-width: 680px) {
+  .cz-cake-rail {
+    top: calc(92px + env(safe-area-inset-top, 0px));
+  }
+  .cz-cs-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .cz-cst-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-height: 92px;
   }
 }

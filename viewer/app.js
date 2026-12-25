@@ -2,7 +2,13 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
-import { CATALOG_GALLERY_CAKES, CAKE_META, LAYERS, ASSEMBLY_STEPS } from './techcard-data.js?v=31';
+import {
+  CATALOG_GALLERY_CAKES,
+  CAKE_ROADMAP_STAGES,
+  CAKE_META,
+  LAYERS,
+  ASSEMBLY_STEPS,
+} from './techcard-data.js?v=33';
 import {
   globalSunDirView,
   upgradePastryScene,
@@ -11,7 +17,7 @@ import {
   createSpongeFoldScene,
   createSpongeBakeScene,
   createSpongeSliceScene,
-} from './process-scenes.js?v=31';
+} from './process-scenes.js?v=33';
 import { createKeynotePromoDirector } from './promo-reel.js?v=28';
 
 // ── Monoline Cozy Patisserie Icons ──
@@ -21,6 +27,7 @@ const ICONS = {
   assembly: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><ellipse cx="9" cy="5.4" rx="5.8" ry="2.2"/><path d="M3.2 5.4V12.6C3.2 13.9 5.8 14.9 9 14.9C12.2 14.9 14.8 13.9 14.8 12.6V5.4"/><path d="M3.2 9C3.2 10.3 5.8 11.3 9 11.3C12.2 11.3 14.8 10.3 14.8 9"/></svg>`,
   bowl: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 8.2h12.4c-.4 3.8-2.8 6.2-6.2 6.2S3.2 12 2.8 8.2Z"/><path d="M6.2 4.8c0-1 .8-1.7 1.8-1.7s1.8.7 1.8 1.7"/></svg>`,
   chef: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 14.5h7v-3.2c1.4-.5 2.3-1.8 2.3-3.2 0-1.9-1.5-3.3-3.3-3.3-.4-1.2-1.4-2-2.5-2s-2.1.8-2.5 2c-1.8 0-3.3 1.4-3.3 3.3 0 1.4.9 2.7 2.3 3.2v3.2Z"/></svg>`,
+  route: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.5" cy="4.5" r="2"/><circle cx="13.5" cy="13.5" r="2"/><path d="M6.5 4.5h4a2.5 2.5 0 0 1 0 5h-3a2.5 2.5 0 0 0 0 5h4"/></svg>`,
   play: `<svg viewBox="0 0 16 16" fill="currentColor"><polygon points="4.5,2.8 13.2,8 4.5,13.2"/></svg>`,
   pause: `<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3.8" y="3" width="3" height="10" rx="0.8"/><rect x="9.2" y="3" width="3" height="10" rx="0.8"/></svg>`,
   replay: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.8 9a5.2 5.2 0 1 0 1.5-3.7"/><polyline points="3.5 2.6 3.6 5.6 6.6 5.5"/></svg>`,
@@ -72,13 +79,18 @@ const cutawayLblEl = document.getElementById('cz-cutaway-lbl');
 const layerDrawerEl = document.getElementById('cz-layer-drawer');
 const layerListEl = document.getElementById('cz-layer-list');
 const stackBackWholeBtn = document.getElementById('cz-stack-back-whole');
+const roadmapDrawerEl = document.getElementById('cz-roadmap-drawer');
+const roadmapStartCtaEl = document.getElementById('cz-roadmap-start-cta');
+const roadmapListEl = document.getElementById('cz-roadmap-list');
+const cakeRailEl = document.getElementById('cz-cake-rail');
+
 const cakesDrawerEl = document.getElementById('cz-cakes-drawer');
 const cakesGridEl = document.getElementById('cz-cakes-grid');
 const econModalEl = document.getElementById('cz-econ-modal');
 const econBodyEl = document.getElementById('cz-econ-body');
 const bottomDockEl = document.getElementById('cz-bottom-dock');
 
-// ── Cozy Art-Gallery State ──
+// ── Cozy Art-Gallery & Guided Techcard State ──
 const state = {
   mode: 'cake', // 'cake' | 'gallery_cake' | 'layer' | 'assembly'
   galleryCakeId: 'raffaello',
@@ -88,6 +100,7 @@ const state = {
   activeCamId: 'hero',
   soloIngIdx: -1,
   checkedIngs: {}, // { [layerId]: Set<number> }
+  completedStages: new Set(), // Set<'sponge' | 'raffaello' | ... | 'assembly'>
   paused: false,
   assemblyStepIdx: 0,
   explodeTarget: 0.16,
@@ -95,9 +108,33 @@ const state = {
   cutaway: true,
   autoRotate: false,
   highlightedLayerId: null,
-  activeDrawer: null, // 'layers' | 'cakes' | 'econ' | null
+  activeDrawer: null, // 'layers' | 'roadmap' | 'cakes' | 'econ' | null
   interactedOnce: false,
 };
+
+function isCookingWorkspaceActive() {
+  return (state.mode === 'layer' && state.layerSubView === 'cook') || state.mode === 'assembly';
+}
+
+function getCurrentRoadmapStageId() {
+  if (state.mode === 'assembly') return 'assembly';
+  if (state.mode === 'layer') return state.activeLayerId;
+  return null;
+}
+
+function getNextRoadmapStage(stageId) {
+  const idx = CAKE_ROADMAP_STAGES.findIndex((s) => s.id === stageId);
+  if (idx >= 0 && idx < CAKE_ROADMAP_STAGES.length - 1) {
+    return CAKE_ROADMAP_STAGES[idx + 1];
+  }
+  return null;
+}
+
+function getPrevRoadmapStage(stageId) {
+  const idx = CAKE_ROADMAP_STAGES.findIndex((s) => s.id === stageId);
+  if (idx > 0) return CAKE_ROADMAP_STAGES[idx - 1];
+  return null;
+}
 
 // ── Three.js Hardware-MSAA Renderer (60–120 FPS Tablet & Desktop) ──
 const IS_COARSE_TOUCH = (typeof window !== 'undefined') && (
@@ -123,7 +160,7 @@ canvasContainer.appendChild(renderer.domElement);
 const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), IS_COARSE_TOUCH ? 2 : 8);
 
 const scene = new THREE.Scene();
-scene.background = null; // Reveal warm sunlit cozy gallery backdrop!
+scene.background = null;
 
 function createSunnyPatisserieEnv(pmremGen) {
   const s = new THREE.Scene();
@@ -149,17 +186,20 @@ scene.environment = createSunnyPatisserieEnv(pmrem);
 scene.environmentIntensity = 0.75;
 pmrem.dispose();
 
-// Full-Screen Unobstructed Camera with Aspect-Aware FOV (fits Portrait & Landscape identically!)
-const camera = new THREE.PerspectiveCamera(27, 1, 0.005, 14.0);
+// Full-Screen Unobstructed Camera with Smooth Upper-Stage Lift & Zoomed-Out Framing
+const camera = new THREE.PerspectiveCamera(27.5, 1, 0.005, 14.0);
 camera.position.set(0.22, 0.19, 0.30);
 let promoDirector = null;
+
+const viewOffsetGoal = { x: 0, y: 0 };
+const viewOffsetCur = { x: 0, y: 0 };
+let viewOffsetNeedsInit = true;
 
 function computeResponsiveGalleryFov(w, h) {
   const aspect = w / Math.max(1, h);
   const baseFov = 27.5;
   if (aspect < 1.15) {
-    // Reserve generous horizontal gallery margins & right-edge Zoom Pod clearance on Portrait tablets & phones!
-    const targetHalfTan = Math.tan(THREE.MathUtils.degToRad(baseFov * 0.5)) * 1.32;
+    const targetHalfTan = Math.tan(THREE.MathUtils.degToRad(baseFov * 0.5)) * 1.34;
     return THREE.MathUtils.clamp(
       THREE.MathUtils.radToDeg(2 * Math.atan(targetHalfTan / Math.max(0.42, aspect))),
       27.5,
@@ -169,23 +209,81 @@ function computeResponsiveGalleryFov(w, h) {
   return baseFov;
 }
 
-function updateCameraViewportOffset() {
+function getOpenStageMetrics() {
   const w = canvasContainer.clientWidth || window.innerWidth;
   const h = canvasContainer.clientHeight || window.innerHeight;
+  const railVisible = cakeRailEl && !cakeRailEl.classList.contains('hidden');
+
+  let openTop = (topbarEl && topbarEl.offsetHeight) ? topbarEl.offsetTop + topbarEl.offsetHeight + 10 : 56;
+  let openLeft = 16;
+  if (railVisible) {
+    if (w >= 1024) {
+      openLeft = cakeRailEl.offsetLeft + cakeRailEl.offsetWidth + 16;
+    } else {
+      openTop = Math.max(openTop, cakeRailEl.offsetTop + cakeRailEl.offsetHeight + 10);
+    }
+  }
+
+  const openRight = Math.max(openLeft + 180, w - 68);
+  const botH = (bottomDockEl && bottomDockEl.offsetHeight) ? bottomDockEl.offsetHeight + 20 : 80;
+  const openBottom = Math.max(openTop + 160, h - botH);
+  return {
+    w,
+    h,
+    openLeft,
+    openRight,
+    openTop,
+    openBottom,
+    openW: openRight - openLeft,
+    openH: openBottom - openTop,
+  };
+}
+
+function updateCameraViewportOffset(snapImmediate = false) {
+  const m = getOpenStageMetrics();
+  const { w, h, openLeft, openRight, openTop, openBottom } = m;
   camera.aspect = w / Math.max(1, h);
+
   const inPromo = promoDirector && promoDirector.isActive();
   if (inPromo) {
     camera.clearViewOffset();
-  } else {
-    camera.fov = computeResponsiveGalleryFov(w, h);
-    // Measure actual live topbar and bottom-dock heights so 3D subject is ALWAYS centered in the open window between them!
-    const topH = (topbarEl && topbarEl.offsetHeight) ? topbarEl.offsetHeight + 16 : 58;
-    const botH = (bottomDockEl && bottomDockEl.offsetHeight) ? bottomDockEl.offsetHeight + 18 : 84;
-    const shiftY = THREE.MathUtils.clamp(Math.round((botH - topH) * 0.50), 0, Math.round(h * 0.24));
-    camera.setViewOffset(w, h, 0, shiftY, w, h);
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    return;
   }
+
+  camera.fov = computeResponsiveGalleryFov(w, h);
+  const openMidX = (openLeft + openRight) * 0.5;
+  const openMidY = (openTop + openBottom) * 0.5;
+
+  // In Three.js setViewOffset(w, h, offsetX, offsetY, w, h):
+  // offsetY > 0 lifts the 3D subject UPWARD; offsetX < 0 shifts the 3D subject RIGHTWARD (clear of left rail)!
+  viewOffsetGoal.x = THREE.MathUtils.clamp(Math.round(w * 0.5 - openMidX), -Math.round(w * 0.22), Math.round(w * 0.22));
+  viewOffsetGoal.y = THREE.MathUtils.clamp(Math.round(h * 0.5 - openMidY), -Math.round(h * 0.08), Math.round(h * 0.28));
+
+  if (snapImmediate || viewOffsetNeedsInit) {
+    viewOffsetCur.x = viewOffsetGoal.x;
+    viewOffsetCur.y = viewOffsetGoal.y;
+    viewOffsetNeedsInit = false;
+  }
+
+  camera.setViewOffset(w, h, viewOffsetCur.x, viewOffsetCur.y, w, h);
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
+}
+
+// Scales camera distance so the 3D object ALWAYS stays comfortably zoomed-out inside the upper open window!
+function adaptCamForOpenWindow(pos, tgt, extraZoomOut = 1.0) {
+  const m = getOpenStageMetrics();
+  const aspect = m.w / Math.max(1, m.h);
+  const windowRatioBoost = THREE.MathUtils.clamp((m.h * 0.82) / Math.max(200, m.openH), 1.0, 1.54);
+  const portraitBoost = aspect < 1.05 ? 1.12 : 1.0;
+  const mult = windowRatioBoost * portraitBoost * extraZoomOut;
+  return [
+    tgt[0] + (pos[0] - tgt[0]) * mult,
+    tgt[1] + (pos[1] - tgt[1]) * mult,
+    tgt[2] + (pos[2] - tgt[2]) * mult,
+  ];
 }
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -194,7 +292,7 @@ controls.dampingFactor = 0.075;
 controls.rotateSpeed = 0.85;
 controls.zoomSpeed = 1.12;
 controls.minDistance = 0.065;
-controls.maxDistance = 1.75;
+controls.maxDistance = 4.20;
 controls.maxPolarAngle = Math.PI * 0.90;
 controls.minPolarAngle = 0.06;
 
@@ -287,18 +385,25 @@ const camGoal = {
 let heroRefPos = new THREE.Vector3(0.22, 0.19, 0.30);
 let heroRefTgt = new THREE.Vector3(0, 0.056, 0);
 let baseCamDist = heroRefPos.distanceTo(heroRefTgt);
-let zoomTargetDist = null; // smooth dolly distance target
-let zoomHoldDir = 0; // +1 zoom in, -1 zoom out while holding button
+let zoomTargetDist = null;
+let zoomHoldDir = 0;
 
 function flyCamera(px, py, pz, tx = 0, ty = 0.055, tz = 0, saveAsResetRef = true) {
   camGoal.pos.set(px, py, pz);
   camGoal.tgt.set(tx, ty, tz);
+  const newDist = Math.max(0.05, camGoal.pos.distanceTo(camGoal.tgt));
+  const curDist = Math.max(0.05, camera.position.distanceTo(controls.target));
+  // Pre-step large camera distance jumps (e.g. Cake 0.5m -> Walnut Board 2.3m) so zoom settles immediately to 100%!
+  if (newDist / curDist > 1.45 || curDist / newDist > 1.45) {
+    camera.position.lerp(camGoal.pos, 0.84);
+    controls.target.lerp(camGoal.tgt, 0.84);
+  }
   camGoal.active = true;
   zoomTargetDist = null;
   if (saveAsResetRef) {
     heroRefPos.copy(camGoal.pos);
     heroRefTgt.copy(camGoal.tgt);
-    baseCamDist = Math.max(0.05, heroRefPos.distanceTo(heroRefTgt));
+    baseCamDist = newDist;
   }
 }
 
@@ -511,11 +616,10 @@ function clearStepStage() {
 }
 
 function cakeCamForExplode(exp, saveRef = true) {
-  // Full-cake gallery framing: guarantees >= 85px clearance below topbar & above bottom dock at 0%..100% explode!
   flyCamera(
-    0.292 + exp * 0.175,
-    0.218 + exp * 0.145,
-    0.405 + exp * 0.285,
+    0.296 + exp * 0.178,
+    0.222 + exp * 0.148,
+    0.412 + exp * 0.288,
     0,
     0.055 + exp * 0.082,
     0,
@@ -524,15 +628,23 @@ function cakeCamForExplode(exp, saveRef = true) {
 }
 
 // ============================================================================
-// POPOVER / DRAWER MANAGEMENT (Cascading 7-Layer Stack, 6 Cakes, Economics)
+// POPOVER / DRAWER MANAGEMENT (7 Layers, 8-Stage Guided Roadmap, 6 Cakes, Econ)
 // ============================================================================
 function setDrawer(name) {
   state.activeDrawer = state.activeDrawer === name ? null : name;
-  const isSidePeek = state.activeDrawer === 'layers' && state.mode === 'cake' && window.innerWidth >= 960;
+  const isSidePeek = (state.activeDrawer === 'layers' || state.activeDrawer === 'roadmap')
+    && state.mode === 'cake'
+    && window.innerWidth >= 960;
+
   cozyUiEl.classList.toggle('cz-drawer-open', Boolean(state.activeDrawer));
   scrimEl.classList.toggle('hidden', !state.activeDrawer || isSidePeek);
+
   layerDrawerEl.classList.toggle('hidden', state.activeDrawer !== 'layers');
   layerDrawerEl.classList.toggle('cake-side-peek', state.mode === 'cake');
+
+  roadmapDrawerEl.classList.toggle('hidden', state.activeDrawer !== 'roadmap');
+  roadmapDrawerEl.classList.toggle('cake-side-peek', state.mode === 'cake');
+
   cakesDrawerEl.classList.toggle('hidden', state.activeDrawer !== 'cakes');
   econModalEl.classList.toggle('hidden', state.activeDrawer !== 'econ');
 
@@ -542,6 +654,7 @@ function setDrawer(name) {
   if (openLayersBtn) openLayersBtn.classList.toggle('open', state.activeDrawer === 'layers');
 
   if (state.activeDrawer === 'layers') renderLayerStackDrawer();
+  if (state.activeDrawer === 'roadmap') renderRoadmapDrawer();
   if (state.activeDrawer === 'cakes') renderCakesGalleryDrawer();
   if (state.activeDrawer === 'econ') renderEconModal();
 }
@@ -552,6 +665,7 @@ function closeAllDrawers() {
   cozyUiEl.classList.remove('cz-drawer-open');
   scrimEl.classList.add('hidden');
   layerDrawerEl.classList.add('hidden');
+  roadmapDrawerEl.classList.add('hidden');
   cakesDrawerEl.classList.add('hidden');
   econModalEl.classList.add('hidden');
   cakesBtnEl.classList.remove('active');
@@ -562,6 +676,7 @@ function closeAllDrawers() {
 
 scrimEl.addEventListener('click', closeAllDrawers);
 document.getElementById('cz-close-layers').addEventListener('click', closeAllDrawers);
+document.getElementById('cz-close-roadmap').addEventListener('click', closeAllDrawers);
 document.getElementById('cz-close-cakes').addEventListener('click', closeAllDrawers);
 document.getElementById('cz-close-econ').addEventListener('click', closeAllDrawers);
 
@@ -569,14 +684,14 @@ cakesBtnEl.addEventListener('click', () => setDrawer('cakes'));
 econBtnEl.addEventListener('click', () => setDrawer('econ'));
 
 identityBtnEl.addEventListener('click', () => {
-  // When inside a solo layer, tapping the top-left pill opens the 7-Layer switcher; on whole cake, opens 6-Cake Gallery!
-  if (state.mode === 'layer') setDrawer('layers');
+  if (isCookingWorkspaceActive()) setDrawer('roadmap');
+  else if (state.mode === 'layer') setDrawer('layers');
   else setDrawer('cakes');
 });
 
 backBtnEl.addEventListener('click', () => {
   closeAllDrawers();
-  if (state.mode === 'layer' && state.layerSubView !== 'overview') {
+  if (state.mode === 'layer' && state.layerSubView === 'ingredients') {
     openLayerOverview(state.activeLayerId);
   } else {
     openCakeMode();
@@ -588,18 +703,79 @@ stackBackWholeBtn.addEventListener('click', () => {
   openCakeMode();
 });
 
+function launchRoadmapStage(stageId, stepIdx = 0) {
+  closeAllDrawers();
+  state.interactedOnce = true;
+  if (stageId === 'assembly') {
+    openAssemblyMode(stepIdx);
+  } else {
+    openLayerCooking(stageId, stepIdx);
+  }
+}
+
+function renderRoadmapDrawer() {
+  const nextUnfinished = CAKE_ROADMAP_STAGES.find((s) => !state.completedStages.has(s.id)) || CAKE_ROADMAP_STAGES[0];
+  const doneCnt = state.completedStages.size;
+
+  roadmapStartCtaEl.innerHTML = `
+    <div>
+      <span>${doneCnt > 0 && doneCnt < CAKE_ROADMAP_STAGES.length
+        ? `▶ Продолжить с Этапа ${nextUnfinished.num}: ${nextUnfinished.title}`
+        : `▶ Начать с Этапа 01: Кокосовый бисквит`}</span>
+      <small>Слой поднимется вверх в отзумленном 3D + откроется полная техкарта</small>
+    </div>
+    <span>→</span>
+  `;
+  roadmapStartCtaEl.onclick = () => launchRoadmapStage(doneCnt > 0 && doneCnt < 8 ? nextUnfinished.id : 'sponge', 0);
+
+  const curStageId = getCurrentRoadmapStageId();
+  roadmapListEl.innerHTML = CAKE_ROADMAP_STAGES.map((st, idx) => {
+    const isDone = state.completedStages.has(st.id);
+    const isAct = isCookingWorkspaceActive() && curStageId === st.id;
+    return `
+      <button class="cz-layer-item ${isAct ? 'active' : ''} ${isDone && !isAct ? 'done-stage' : ''}" data-rstage="${st.id}" style="animation-delay:${idx * 22}ms" type="button">
+        <span class="cz-li-num">${st.num}</span>
+        <span class="cz-li-swatch" style="background:${st.accent}"></span>
+        <div class="cz-li-body">
+          <div class="cz-li-title-row">
+            <span class="cz-li-name">${st.title}</span>
+            ${isDone ? `<span class="cz-li-done-pill">✓ Готово</span>` : (st.id === 'sponge' ? `<span class="cz-li-tag3d">3D-анимация</span>` : '')}
+          </div>
+          <div class="cz-li-sub">${st.meta} · ${st.duration}</div>
+        </div>
+        <span class="cz-li-right">Готовить <span>→</span></span>
+      </button>
+    `;
+  }).join('');
+
+  roadmapListEl.querySelectorAll('[data-rstage]').forEach((btn) => {
+    const sid = btn.dataset.rstage;
+    btn.addEventListener('mouseenter', () => {
+      if (state.mode === 'cake' && sid !== 'assembly') state.highlightedLayerId = sid;
+    });
+    btn.addEventListener('mouseleave', () => {
+      if (state.highlightedLayerId === sid) state.highlightedLayerId = null;
+    });
+    btn.addEventListener('click', () => {
+      state.highlightedLayerId = null;
+      launchRoadmapStage(sid, 0);
+    });
+  });
+}
+
 function renderLayerStackDrawer() {
   stackBackWholeBtn.classList.toggle('hidden', state.mode === 'cake');
   layerListEl.innerHTML = LAYERS.map((l, idx) => {
     const isAct = state.mode === 'layer' && state.activeLayerId === l.id;
+    const isDone = state.completedStages.has(l.id);
     return `
-      <button class="cz-layer-item ${isAct ? 'active' : ''}" data-layer="${l.id}" style="animation-delay:${idx * 26}ms" type="button">
+      <button class="cz-layer-item ${isAct ? 'active' : ''} ${isDone && !isAct ? 'done-stage' : ''}" data-layer="${l.id}" style="animation-delay:${idx * 24}ms" type="button">
         <span class="cz-li-num">${l.num}</span>
         <span class="cz-li-swatch" style="background:${l.accent}"></span>
         <div class="cz-li-body">
           <div class="cz-li-title-row">
             <span class="cz-li-name">${l.name}</span>
-            ${l.hasProcesses ? `<span class="cz-li-tag3d">3D-процессы</span>` : ''}
+            ${isDone ? `<span class="cz-li-done-pill">✓</span>` : (l.hasProcesses ? `<span class="cz-li-tag3d">3D-процессы</span>` : '')}
           </div>
           <div class="cz-li-sub">${l.badge}</div>
         </div>
@@ -622,6 +798,68 @@ function renderLayerStackDrawer() {
       openLayerOverview(lid);
     });
   });
+}
+
+// ── WHOLE-CAKE PROGRESS RAIL RENDERER (Always shows where you are in the 8-stage cake!) ──
+function renderCakeProgressRail() {
+  const active = isCookingWorkspaceActive();
+  cozyUiEl.classList.toggle('cz-cooking-active', active);
+  cakeRailEl.classList.toggle('hidden', !active);
+  if (!active) return;
+
+  const curStageId = getCurrentRoadmapStageId();
+  const curIdx = Math.max(0, CAKE_ROADMAP_STAGES.findIndex((s) => s.id === curStageId));
+  const doneCount = state.completedStages.size;
+  let curSubFrac = 0.25;
+  if (state.mode === 'assembly') {
+    curSubFrac = (state.assemblyStepIdx + 1) / ASSEMBLY_STEPS.length;
+  } else {
+    const l = LAYERS.find((x) => x.id === state.activeLayerId);
+    if (l && l.steps.length) curSubFrac = (state.activeStepIdx + 1) / l.steps.length;
+  }
+  const stageReach = Math.min(8, curIdx + curSubFrac);
+  const pct = Math.max(10, Math.round((Math.max(doneCount, stageReach) / CAKE_ROADMAP_STAGES.length) * 100));
+
+  cakeRailEl.innerHTML = `
+    <div class="cz-rail-head">
+      <div class="cz-rail-head-top">
+        <small>Этапы торта</small>
+        <span class="cz-rail-pct">${curIdx + 1} из 8${doneCount > 0 ? ` · ✓${doneCount}` : ''}</span>
+      </div>
+      <div class="cz-rail-bar"><div class="cz-rail-bar-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="cz-rail-list">
+      ${CAKE_ROADMAP_STAGES.map((st, i) => {
+        const isCur = st.id === curStageId;
+        const isDone = state.completedStages.has(st.id);
+        const isNext = !isCur && i === curIdx + 1;
+        const subPrefix = isCur ? 'Сейчас · ' : (isNext ? 'Далее · ' : '');
+        return `
+          <button class="cz-rail-step ${isCur ? 'active' : ''} ${isDone && !isCur ? 'done' : ''} ${isNext ? 'next-up' : ''}" data-rail-stage="${st.id}" type="button">
+            <span class="cz-rs-badge">${isDone && !isCur ? '✓' : st.num}</span>
+            <span class="cz-rs-info">
+              <strong class="cz-rs-title">${st.title}</strong>
+              <small class="cz-rs-sub">${subPrefix}${st.meta}</small>
+            </span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  cakeRailEl.querySelectorAll('[data-rail-stage]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const sid = b.dataset.railStage;
+      if (sid === curStageId) return;
+      launchRoadmapStage(sid, 0);
+    });
+  });
+
+  // Scroll active chip into view when rail is horizontal on Portrait tablets
+  const actBtn = cakeRailEl.querySelector('.cz-rail-step.active');
+  if (actBtn && window.innerWidth < 1024) {
+    actBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
 }
 
 function renderCakesGalleryDrawer() {
@@ -694,8 +932,8 @@ function syncTopAndPodUI() {
   cutawayLblEl.textContent = state.cutaway ? 'Разрез' : 'Целый';
   cutawayPodBtn.title = state.cutaway ? 'Сейчас разрез 270° — нажми для целого 360°' : 'Сейчас целый торт — нажми для разреза 270°';
 
-  // Hide Raffaello's 1 102 ₽ pill when previewing another cake from the 6-cake gallery so prices never conflict!
   econBtnEl.classList.toggle('hidden', state.mode === 'gallery_cake');
+  renderCakeProgressRail();
 
   if (state.mode === 'cake') {
     backBtnEl.classList.add('hidden');
@@ -707,11 +945,11 @@ function syncTopAndPodUI() {
   } else if (state.mode === 'assembly') {
     backBtnEl.classList.remove('hidden');
     backLabelEl.textContent = 'Весь торт';
-    idBadgeEl.textContent = 'Б';
+    idBadgeEl.textContent = '08';
     idBadgeEl.style.background = '';
     idBadgeEl.style.color = '';
-    idKickerEl.textContent = `Пошаговая сборка · ${state.assemblyStepIdx + 1} / ${ASSEMBLY_STEPS.length}`;
-    idTitleEl.textContent = CAKE_META.title;
+    idKickerEl.textContent = `Этап торта 08 из 08 · Ярус ${state.assemblyStepIdx + 1} / ${ASSEMBLY_STEPS.length}`;
+    idTitleEl.textContent = 'Сборка торта «Малиновый Рафаэлло»';
   } else if (state.mode === 'gallery_cake') {
     const ck = CATALOG_GALLERY_CAKES.find((x) => x.id === state.galleryCakeId) || CATALOG_GALLERY_CAKES[0];
     backBtnEl.classList.remove('hidden');
@@ -723,21 +961,24 @@ function syncTopAndPodUI() {
     idTitleEl.textContent = ck.title;
   } else if (state.mode === 'layer') {
     const layer = LAYERS.find((l) => l.id === state.activeLayerId) || LAYERS[0];
+    const stIdx = CAKE_ROADMAP_STAGES.findIndex((s) => s.id === layer.id);
     backBtnEl.classList.remove('hidden');
-    backLabelEl.textContent = state.layerSubView === 'overview' ? 'Весь торт' : 'К слою';
+    backLabelEl.textContent = state.layerSubView === 'ingredients' ? 'К слою' : 'Весь торт';
     idBadgeEl.textContent = layer.num;
     idBadgeEl.style.background = layer.accent;
     idBadgeEl.style.color = (layer.id === 'confit') ? '#fff5f7' : '#221719';
     const subTag = state.layerSubView === 'ingredients'
       ? 'Разбор ингредиентов'
-      : (state.layerSubView === 'cook' ? `Приготовление · шаг ${state.activeStepIdx + 1} из ${layer.steps.length}` : `Слой ${layer.num} из 07 · выбрать другой`);
+      : (state.layerSubView === 'cook'
+        ? `Этап торта 0${stIdx + 1} из 08 · Шаг ${state.activeStepIdx + 1} из ${layer.steps.length}`
+        : `Слой ${layer.num} из 07 · выбрать другой`);
     idKickerEl.textContent = subTag;
     idTitleEl.textContent = layer.name;
   }
 }
 
 // ============================================================================
-// NAVIGATION MODES: WHOLE CAKE / 6-CAKE GALLERY / SOLO LAYER / INGREDIENTS / COOK
+// NAVIGATION MODES: WHOLE CAKE / 6-CAKE GALLERY / SOLO LAYER / GUIDED COOKING
 // ============================================================================
 async function openCakeMode() {
   loadToken++;
@@ -754,9 +995,10 @@ async function openCakeMode() {
   shadowFloor.visible = true;
   shadowFloor.position.y = -0.0022;
 
-  cakeCamForExplode(state.explodeTarget, true);
   syncTopAndPodUI();
   renderBottomDock();
+  updateCameraViewportOffset(false);
+  cakeCamForExplode(state.explodeTarget, true);
 }
 
 async function openGalleryPreviewCake(cakeId) {
@@ -772,6 +1014,7 @@ async function openGalleryPreviewCake(cakeId) {
   clearStepStage();
   syncTopAndPodUI();
   renderBottomDock();
+  updateCameraViewportOffset(false);
 
   applyLightingProfile('cake');
   showLoader(`Загрузка 3D-торта «${ck.title}»…`);
@@ -824,7 +1067,7 @@ async function openGalleryPreviewCake(cakeId) {
     root: clone,
     update(dt) { clone.rotation.y += dt * 0.24; },
   };
-  flyCamera(0.270, 0.208, 0.365, 0, 0.048, 0, true);
+  flyCamera(0.275, 0.212, 0.372, 0, 0.048, 0, true);
 }
 
 async function openAssemblyMode(stepIdx = 0) {
@@ -843,9 +1086,13 @@ async function openAssemblyMode(stepIdx = 0) {
   shadowFloor.visible = true;
   shadowFloor.position.y = -0.0022;
 
-  flyCamera(0.285, 0.215, 0.395, 0, 0.054, 0, true);
   syncTopAndPodUI();
   renderBottomDock();
+  updateCameraViewportOffset(false);
+
+  const tgt = [0, 0.054, 0];
+  const adjPos = adaptCamForOpenWindow([0.335, 0.252, 0.465], tgt, 1.04);
+  flyCamera(adjPos[0], adjPos[1], adjPos[2], tgt[0], tgt[1], tgt[2], true);
 }
 
 async function mountStandaloneLayerMesh(layer, myToken) {
@@ -862,13 +1109,24 @@ async function mountStandaloneLayerMesh(layer, myToken) {
     } else {
       holder.add(mainMesh);
     }
+    // Warm toasted-parchment / travertine presentation disc beneath pale white cream layers for crisp edge contrast!
+    if (layer.id === 'raffaello' || layer.id === 'cream') {
+      const discMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#e3ceb2'),
+        roughness: 0.72,
+        metalness: 0.02,
+      });
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.082, 0.0022, 64), discMat);
+      disc.position.y = -0.0018;
+      disc.receiveShadow = true;
+      holder.add(disc);
+    }
     standalonePartCache[layer.id] = holder;
   }
   if (myToken !== loadToken) return null;
   hideLoader();
 
   const clone = standalonePartCache[layer.id].clone(true);
-  // Gentle elevated gallery float so you can admire top, side, and underside 360°!
   clone.position.y = 0.010;
   stepStageRoot.add(clone);
   shadowFloor.visible = true;
@@ -879,14 +1137,14 @@ async function mountStandaloneLayerMesh(layer, myToken) {
     root: clone,
     update(dt) {
       floatPhase += dt;
-      clone.rotation.y += dt * 0.20;
-      clone.position.y = 0.010 + Math.sin(floatPhase * 1.6) * 0.0018;
+      clone.rotation.y += dt * 0.18;
+      clone.position.y = 0.010 + Math.sin(floatPhase * 1.6) * 0.0016;
     },
   };
   return clone;
 }
 
-// 1. ISOLATED SINGLE 3D LAYER GALLERY OVERVIEW (Immediate action card: «Разобрать ингредиенты» & «Приготовить»)
+// 1. ISOLATED SINGLE 3D LAYER GALLERY OVERVIEW
 async function openLayerOverview(layerId) {
   const layer = LAYERS.find((l) => l.id === layerId);
   if (!layer) return;
@@ -906,20 +1164,22 @@ async function openLayerOverview(layerId) {
 
   syncTopAndPodUI();
   renderBottomDock();
+  updateCameraViewportOffset(false);
 
   const mounted = await mountStandaloneLayerMesh(layer, myToken);
   if (!mounted) return;
 
-  const sc = layer.soloCam || { pos: [0.155, 0.142, 0.215], tgt: [0, 0.014, 0] };
-  flyCamera(sc.pos[0], sc.pos[1], sc.pos[2], sc.tgt[0], sc.tgt[1] + 0.010, sc.tgt[2], true);
+  const sc = layer.soloCam || { pos: [0.215, 0.195, 0.305], tgt: [0, 0.014, 0] };
+  const tgt = [sc.tgt[0], sc.tgt[1] + 0.010, sc.tgt[2]];
+  const adj = adaptCamForOpenWindow(sc.pos, tgt, 1.0);
+  flyCamera(adj[0], adj[1], adj[2], tgt[0], tgt[1], tgt[2], true);
 }
 
-// 2. INTERACTIVE INGREDIENT BREAKDOWN («Разобрать ингредиенты»)
+// 2. DEDICATED INGREDIENT INSPECTION («Разобрать ингредиенты крупно»)
 async function openLayerIngredients(layerId) {
   const layer = LAYERS.find((l) => l.id === layerId);
   if (!layer) return;
 
-  // For Coconut Sponge: load the full 3D 8-Bowl Walnut Mise-en-Scène Board!
   if (layer.hasProcesses) {
     return openSponge3DStep(0, 'ingredients');
   }
@@ -937,53 +1197,68 @@ async function openLayerIngredients(layerId) {
 
   syncTopAndPodUI();
   renderBottomDock();
+  updateCameraViewportOffset(false);
 
   const mounted = await mountStandaloneLayerMesh(layer, myToken);
   if (!mounted) return;
 
-  const base = layer.soloCam || { pos: [0.16, 0.145, 0.22], tgt: [0, 0.008, 0] };
-  flyCamera(base.pos[0] * 1.22, base.pos[1] * 1.24, base.pos[2] * 1.22, 0, (base.tgt[1] || 0.006) + 0.008, 0, true);
+  const base = layer.soloCam || { pos: [0.215, 0.195, 0.305], tgt: [0, 0.008, 0] };
+  const tgt = [0, (base.tgt[1] || 0.006) + 0.008, 0];
+  const adj = adaptCamForOpenWindow(base.pos, tgt, 1.06);
+  flyCamera(adj[0], adj[1], adj[2], tgt[0], tgt[1], tgt[2], true);
 }
 
-// 3. STEP-BY-STEP LAYER COOKING («Приготовить»)
+// 3. GUIDED STEP-BY-STEP TECHCARD COOKING («Готовить по этапам»)
+// Lifts the 3D layer/rig smoothly into the upper stage at a calm zoomed-out scale
+// and opens the Whole-Cake Progress Rail + 2-Column Techcard Workspace!
 async function openLayerCooking(layerId, stepIdx = 0) {
   const layer = LAYERS.find((l) => l.id === layerId);
   if (!layer) return;
 
-  // For Coconut Sponge: launch 3D animated culinary process steps (starting at step 1 Whip if coming from overview/ingredients, or stepIdx)!
+  if (!state.checkedIngs[layerId]) state.checkedIngs[layerId] = new Set();
+
   if (layer.hasProcesses) {
     return openSponge3DStep(stepIdx, 'cook');
   }
 
   const myToken = ++loadToken;
+  const sameLayerMounted = state.mode === 'layer'
+    && state.activeLayerId === layerId
+    && activeStepController
+    && stepStageRoot.children.length > 0;
+
   state.mode = 'layer';
   state.activeLayerId = layerId;
   state.layerSubView = 'cook';
   state.activeStepIdx = Math.max(0, Math.min(stepIdx, layer.steps.length - 1));
+  state.activeCamId = 'hero';
 
   const step = layer.steps[state.activeStepIdx];
-  applyLightingProfile('cake', step.isWarm ? 0.8 : 0.0);
+  applyLightingProfile('cake', step.isWarm ? 0.75 : 0.0);
 
-  // Reuse already mounted solo mesh if same layer is already on stage, otherwise mount it cleanly!
-  if (!activeStepController || !stepStageRoot.children.length) {
+  syncTopAndPodUI();
+  renderBottomDock();
+  updateCameraViewportOffset(false);
+
+  if (!sameLayerMounted) {
     cakeRoot.visible = false;
     clearStepStage();
     const mounted = await mountStandaloneLayerMesh(layer, myToken);
     if (!mounted) return;
   }
 
-  const rawCm = step.cam || [0.155, 0.145, 0.218, 0, 0.006, 0];
-  const dist = Math.hypot(rawCm[0], rawCm[1], rawCm[2]);
-  const boost = dist < 0.235 ? (0.245 / Math.max(0.05, dist)) : 1.05;
-  flyCamera(rawCm[0] * boost, rawCm[1] * boost, rawCm[2] * boost, rawCm[3], rawCm[4] + 0.008, rawCm[5], true);
-  syncTopAndPodUI();
-  renderBottomDock();
+  // Calm, consistent zoomed-out camera distance across ALL steps (zero close-up jumps!)
+  const rawCm = step.cam || [0.215, 0.200, 0.305, 0, 0.006, 0];
+  const tgt = [rawCm[3], rawCm[4] + 0.010, rawCm[5]];
+  const adjPos = adaptCamForOpenWindow([rawCm[0], rawCm[1], rawCm[2]], tgt, 1.08);
+  flyCamera(adjPos[0], adjPos[1], adjPos[2], tgt[0], tgt[1], tgt[2], true);
 }
 
 // Full 3D Process Studio for «01 · Кокосовый бисквит»
 async function openSponge3DStep(stepIdx = 0, subMode = 'cook') {
   const layer = LAYERS.find((l) => l.id === 'sponge');
   const myToken = ++loadToken;
+  if (!state.checkedIngs.sponge) state.checkedIngs.sponge = new Set();
 
   state.mode = 'layer';
   state.activeLayerId = 'sponge';
@@ -1003,6 +1278,7 @@ async function openSponge3DStep(stepIdx = 0, subMode = 'cook') {
 
   syncTopAndPodUI();
   renderBottomDock();
+  updateCameraViewportOffset(false);
 
   showLoader(`Постановка 3D-сцены «${step.title}»…`);
   let ctrl = null;
@@ -1028,11 +1304,16 @@ async function openSponge3DStep(stepIdx = 0, subMode = 'cook') {
   hideLoader();
 
   activeStepController = ctrl;
+  if (step.scene === 'sponge_ingredients' && subMode === 'cook' && ctrl.setProgress) {
+    // Start Step 01 in Cooking Mode with all 8 ingredient bowls already settled on the walnut board (no empty dark AO rings!)
+    ctrl.setProgress(0.84);
+  }
   stepStageRoot.add(ctrl.root);
   shadowFloor.visible = true;
   shadowFloor.position.y = ctrl.shadowY ?? -0.018;
 
-  if (ctrl.anchors && ctrl.anchors.length) {
+  // In full-screen ingredient inspection mode show 3D board tags; in 2-column cook mode keep upper 3D stage clean!
+  if (ctrl.anchors && ctrl.anchors.length && subMode === 'ingredients') {
     ctrl.anchors.forEach((a) => {
       const el = document.createElement('div');
       el.className = `callout-3d ${a.placement === 'bottom' ? 'bottom' : ''}`;
@@ -1050,60 +1331,65 @@ async function openSponge3DStep(stepIdx = 0, subMode = 'cook') {
       calloutElements.push({ el, object: a.object, index: a.index });
     });
     calloutsLayer.style.display = 'block';
+  } else {
+    calloutsLayer.style.display = 'none';
   }
 
-function adaptProcessCamForAspect(pos, tgt) {
-  const w = canvasContainer.clientWidth || window.innerWidth;
-  const h = canvasContainer.clientHeight || window.innerHeight;
-  const aspect = w / Math.max(1, h);
-  if (aspect >= 1.05) return pos;
-  const pull = 1.19;
-  return [
-    tgt[0] + (pos[0] - tgt[0]) * pull,
-    tgt[1] + (pos[1] - tgt[1]) * pull,
-    tgt[2] + (pos[2] - tgt[2]) * pull,
-  ];
-}
+  renderBottomDock();
+  updateCameraViewportOffset(false);
 
   const heroPreset = (step.cameras && step.cameras[0]) || { pos: ctrl.camPos, tgt: ctrl.camTgt };
-  const adjPos = adaptProcessCamForAspect(heroPreset.pos, heroPreset.tgt);
-  flyCamera(...adjPos, ...heroPreset.tgt, true);
-  renderBottomDock();
+  const adjPos = adaptCamForOpenWindow(heroPreset.pos, heroPreset.tgt, 1.04);
+  flyCamera(adjPos[0], adjPos[1], adjPos[2], ...heroPreset.tgt, true);
 }
 
 function toggleSpongeSoloIng(idx) {
   if (!activeStepController || !activeStepController.toggleSolo) return;
   const solo = activeStepController.toggleSolo(idx);
   state.soloIngIdx = solo;
-  calloutsLayer.style.display = solo >= 0 ? 'none' : 'block';
-  bottomDockEl.querySelectorAll('[data-ing-chip]').forEach((c) => {
-    c.classList.toggle('solo-active', Number(c.dataset.ingChip) === solo);
+  if (state.layerSubView === 'ingredients') {
+    calloutsLayer.style.display = solo >= 0 ? 'none' : 'block';
+  }
+  bottomDockEl.querySelectorAll('[data-ing-chip], [data-tc-ing]').forEach((c) => {
+    const cIdx = Number(c.dataset.ingChip ?? c.dataset.tcIng);
+    c.classList.toggle('solo-active', cIdx === solo);
   });
 }
 
 function syncIngHighlightUI(idx) {
   calloutElements.forEach((c) => c.el.classList.toggle('highlighted', c.index === idx));
-  bottomDockEl.querySelectorAll('[data-ing-chip]').forEach((ch) => {
-    ch.classList.toggle('hovered', Number(ch.dataset.ingChip) === idx);
+  bottomDockEl.querySelectorAll('[data-ing-chip], [data-tc-ing]').forEach((ch) => {
+    const cIdx = Number(ch.dataset.ingChip ?? ch.dataset.tcIng);
+    ch.classList.toggle('hovered', cIdx === idx);
   });
 }
 
 // ============================================================================
-// COZY BOTTOM DOCK RENDERER (Adapts cleanly to Whole Cake / Solo Layer / Prep / Cook)
+// COZY BOTTOM DOCK & SPACIOUS 2-COLUMN TECHCARD WORKSPACE RENDERER
 // ============================================================================
 function renderBottomDock() {
   scrubberInputEl = null;
   phaseCaptionEl = null;
   phasePctEl = null;
 
-  // ── 1. WHOLE CAKE VIEW ──
+  // ── 1. WHOLE CAKE MAIN VIEW (Приготовить поэтапно · 8 + Выбрать слой · 7 + Разнести) ──
   if (state.mode === 'cake') {
     const pct = Math.round(state.explodeTarget * 100);
     const dotsHtml = LAYERS.slice(0, 5).map((l) => `<i style="background:${l.accent}"></i>`).join('');
+    const doneCnt = state.completedStages.size;
+    const cookBtnLabel = doneCnt > 0 && doneCnt < 8
+      ? `Продолжить готовку · ${doneCnt}/8`
+      : 'Приготовить поэтапно · 8';
+
     bottomDockEl.innerHTML = `
-      ${!state.interactedOnce ? `<div class="cz-micro-hint">Тапни на любой слой прямо на 3D-торте или открой стопку слоёв снизу</div>` : ''}
+      ${!state.interactedOnce ? `<div class="cz-micro-hint">Выбери поэтапную готовку всего торта или открой любой отдельный слой в 3D</div>` : ''}
       <div class="cz-dock-pill">
-        <button class="cz-btn-layers-trigger" id="cz-open-layers" type="button">
+        <button class="cz-btn-cook-guided" id="cz-open-roadmap" type="button">
+          ${ICONS.chef}
+          <span>${cookBtnLabel}</span>
+        </button>
+
+        <button class="cz-btn-layers-secondary" id="cz-open-layers" type="button">
           ${ICONS.layers}
           <span>Выбрать слой · 7</span>
           <span class="cz-swatch-dots">${dotsHtml}</span>
@@ -1114,15 +1400,12 @@ function renderBottomDock() {
           <input class="atelier-range" id="cz-exp-slider" type="range" min="0" max="100" value="${pct}" />
           <span id="cz-exp-pct">${pct}%</span>
         </div>
-
-        <button class="cz-dock-btn" id="cz-go-assembly" type="button">
-          ${ICONS.assembly}
-          <span>Сборка · 10</span>
-        </button>
       </div>
     `;
 
+    bottomDockEl.querySelector('#cz-open-roadmap').addEventListener('click', () => setDrawer('roadmap'));
     bottomDockEl.querySelector('#cz-open-layers').addEventListener('click', () => setDrawer('layers'));
+
     const slider = bottomDockEl.querySelector('#cz-exp-slider');
     const pctEl = bottomDockEl.querySelector('#cz-exp-pct');
     slider.addEventListener('input', (e) => {
@@ -1139,7 +1422,6 @@ function renderBottomDock() {
       pctEl.textContent = `${Math.round(next * 100)}%`;
       cakeCamForExplode(next, true);
     });
-    bottomDockEl.querySelector('#cz-go-assembly').addEventListener('click', () => openAssemblyMode(0));
     return;
   }
 
@@ -1171,61 +1453,108 @@ function renderBottomDock() {
     return;
   }
 
-  // ── 3. STEP-BY-STEP CAKE ASSEMBLY (10 TIERS) ──
+  // ── 3. STAGE 08: STEP-BY-STEP CAKE ASSEMBLY (Inside Spacious 2-Column Cooking Workspace!) ──
   if (state.mode === 'assembly') {
     const idx = state.assemblyStepIdx;
     const total = ASSEMBLY_STEPS.length;
     const st = ASSEMBLY_STEPS[idx];
+    const usedLayer = LAYERS.find((l) => l.id === st.highlightId) || LAYERS[0];
+    const prevStage = getPrevRoadmapStage('assembly');
+
     bottomDockEl.innerHTML = `
-      <div class="cz-layer-card">
-        <div class="cz-step-pills-row">
-          ${ASSEMBLY_STEPS.map((s, i) => `
-            <button class="cz-step-pill ${i === idx ? 'active' : (i < idx ? 'done' : '')}" data-astep="${i}" type="button">
-              ${i < idx ? '✓' : String(s.step).padStart(2, '0')}
-            </button>
-          `).join('')}
-        </div>
-        <div class="cz-lc-top">
-          <div class="cz-lc-title-wrap">
-            <span class="cz-lc-num">Ярус ${String(st.step).padStart(2, '0')} / ${total}</span>
-            <strong class="cz-lc-name">${st.title}</strong>
+      <div class="cz-cook-sheet">
+        <div class="cz-cs-toprow">
+          <div class="cz-step-pills-row">
+            ${ASSEMBLY_STEPS.map((s, i) => `
+              <button class="cz-step-pill ${i === idx ? 'active' : (i < idx ? 'done' : '')}" data-astep="${i}" type="button">
+                ${i < idx ? `✓ ${String(s.step).padStart(2, '0')}` : `Ярус ${String(s.step).padStart(2, '0')}`}
+              </button>
+            `).join('')}
           </div>
+          <span class="cz-lc-meta-pill">Уровни 1–${st.maxLayer} из 19</span>
         </div>
-        <p class="cz-lc-desc">${st.text}</p>
-        <div class="cz-lc-actions">
-          <button class="cz-dock-btn" id="cz-as-prev" ${idx === 0 ? 'disabled' : ''} type="button">${ICONS.arrowLeft}<span>Назад</span></button>
-          ${idx < total - 1
-            ? `<button class="cz-dock-btn primary" id="cz-as-next" type="button"><span>Следующий ярус</span>${ICONS.arrowRight}</button>`
-            : `<button class="cz-dock-btn sage" id="cz-as-done" type="button"><span>✓ Торт собран · К обзору</span></button>`}
-          <button class="cz-dock-btn" id="cz-as-inspect" type="button"><span>Открыть этот слой</span></button>
+
+        <div class="cz-cs-grid">
+          <div class="cz-cs-techcard">
+            <div class="cz-cst-head">
+              <small>АКТИВНАЯ ЗАГОТОВКА ЯРУСА</small>
+            </div>
+            <div class="cz-cst-list">
+              <button class="cz-cst-row in-step" id="cz-as-open-layer" type="button">
+                <span class="cz-cst-left">
+                  <i class="cz-ic-dot" style="background:${usedLayer.accent};width:10px;height:10px"></i>
+                  <span class="cz-cst-name">${usedLayer.num} · ${usedLayer.name}</span>
+                </span>
+                <span class="cz-cst-wt">Техкарта ↗</span>
+              </button>
+              ${usedLayer.ingredients.slice(0, 4).map((ing) => `
+                <div class="cz-cst-row" style="cursor:default;opacity:0.86">
+                  <span class="cz-cst-left"><span class="cz-cst-name">${ing.name}</span></span>
+                  <span class="cz-cst-wt">${ing.amount}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="cz-cs-main">
+            <div>
+              <div class="cz-csm-meta">
+                <span class="cz-csm-stepnum">Ярус ${String(st.step).padStart(2, '0')} из ${total}</span>
+                ${(st.regime || []).map((rg) => `<span class="cz-regime-pill">${rg}</span>`).join('')}
+              </div>
+              <h3 class="cz-csm-title" style="margin-top:4px">${st.title}</h3>
+              <p class="cz-csm-text" style="margin-top:4px">${st.text}</p>
+            </div>
+            ${st.tip ? `<div class="cz-csm-tip"><i>✦</i><span>${st.tip}</span></div>` : ''}
+            <div class="cz-csm-actions">
+              <button class="cz-dock-btn" id="cz-as-prev" type="button">
+                ${ICONS.arrowLeft}
+                <span>${idx === 0 && prevStage ? `К Этапу ${prevStage.num}` : 'Назад'}</span>
+              </button>
+              ${idx < total - 1
+                ? `<button class="cz-dock-btn primary" id="cz-as-next" type="button"><span>Дальше: Ярус ${String(idx + 2).padStart(2, '0')}</span>${ICONS.arrowRight}</button>`
+                : `<button class="cz-dock-btn sage" id="cz-as-done" type="button"><span>✓ Весь торт собран · К 3D-торту</span></button>`}
+            </div>
+          </div>
         </div>
       </div>
     `;
+
     bottomDockEl.querySelectorAll('[data-astep]').forEach((b) => {
       b.addEventListener('click', () => openAssemblyMode(Number(b.dataset.astep)));
     });
-    bottomDockEl.querySelector('#cz-as-prev').addEventListener('click', () => { if (idx > 0) openAssemblyMode(idx - 1); });
+    bottomDockEl.querySelector('#cz-as-open-layer').addEventListener('click', () => openLayerCooking(usedLayer.id, 0));
+    bottomDockEl.querySelector('#cz-as-prev').addEventListener('click', () => {
+      if (idx > 0) openAssemblyMode(idx - 1);
+      else if (prevStage) launchRoadmapStage(prevStage.id, 0);
+      else openCakeMode();
+    });
     const nextBtn = bottomDockEl.querySelector('#cz-as-next');
     if (nextBtn) nextBtn.addEventListener('click', () => openAssemblyMode(idx + 1));
     const doneBtn = bottomDockEl.querySelector('#cz-as-done');
-    if (doneBtn) doneBtn.addEventListener('click', () => openCakeMode());
-    bottomDockEl.querySelector('#cz-as-inspect').addEventListener('click', () => openLayerOverview(st.highlightId));
+    if (doneBtn) {
+      doneBtn.addEventListener('click', () => {
+        state.completedStages.add('assembly');
+        openCakeMode();
+      });
+    }
     return;
   }
 
-  // ── 4. ISOLATED LAYER MODES (OVERVIEW / INGREDIENTS / COOK) ──
+  // ── 4. ISOLATED LAYER MODES (OVERVIEW / INGREDIENTS / GUIDED 2-COLUMN COOKING) ──
   if (state.mode === 'layer') {
     const layer = LAYERS.find((l) => l.id === state.activeLayerId) || LAYERS[0];
 
-    // 4A: SOLO LAYER OVERVIEW («Единственный слой на экране + Разобрать ингредиенты / Приготовить»)
+    // 4A: SOLO LAYER OVERVIEW («Выбрал слой -> смотришь 3D и жмёшь Готовить по этапам»)
     if (state.layerSubView === 'overview') {
       const cams = layer.soloCams || [];
+      const stageIdx = CAKE_ROADMAP_STAGES.findIndex((s) => s.id === layer.id);
       bottomDockEl.innerHTML = `
         <div class="cz-layer-card">
           <div class="cz-lc-top">
             <div class="cz-lc-title-wrap">
               <span class="cz-lc-dot" style="background:${layer.accent}"></span>
-              <span class="cz-lc-num">${layer.num}</span>
+              <span class="cz-lc-num">Этап ${layer.num} / 08</span>
               <strong class="cz-lc-name">${layer.name}</strong>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -1239,13 +1568,13 @@ function renderBottomDock() {
           </div>
           <p class="cz-lc-desc">${layer.summary}</p>
           <div class="cz-lc-actions">
-            <button class="cz-dock-btn" id="cz-act-ing" type="button">
-              ${ICONS.bowl}
-              <span>Разобрать ингредиенты (${layer.ingredients.length})</span>
-            </button>
             <button class="cz-dock-btn primary" id="cz-act-cook" type="button">
               ${ICONS.chef}
-              <span>Приготовить (${layer.steps.length} ${ruPlural(layer.steps.length, layer.hasProcesses ? ['3D-этап', '3D-этапа', '3D-этапов'] : ['этап', 'этапа', 'этапов'])})</span>
+              <span>Готовить по этапам · техкарта (${layer.steps.length} ${ruPlural(layer.steps.length, ['шаг', 'шага', 'шагов'])}) →</span>
+            </button>
+            <button class="cz-dock-btn" id="cz-act-ing" type="button">
+              ${ICONS.bowl}
+              <span>Ингредиенты (${layer.ingredients.length})</span>
             </button>
             <button class="cz-dock-btn" id="cz-act-switch" type="button" style="flex:0 0 auto">
               ${ICONS.layers}
@@ -1255,18 +1584,17 @@ function renderBottomDock() {
         </div>
       `;
 
+      bottomDockEl.querySelector('#cz-act-cook').addEventListener('click', () => openLayerCooking(layer.id, 0));
       bottomDockEl.querySelector('#cz-act-ing').addEventListener('click', () => openLayerIngredients(layer.id));
-      // When clicking «Приготовить» on Coconut Sponge from Overview, jump directly to Step 02 (Stand Mixer Whip) or Step 01! Starting at Step 02 (Whip) immediately shows cooking action, while Step 01 is still 1 tap away in the stepper!
-      bottomDockEl.querySelector('#cz-act-cook').addEventListener('click', () => {
-        openLayerCooking(layer.id, layer.hasProcesses ? 1 : 0);
-      });
       bottomDockEl.querySelector('#cz-act-switch').addEventListener('click', () => setDrawer('layers'));
       bottomDockEl.querySelectorAll('[data-scam]').forEach((pill) => {
         pill.addEventListener('click', () => {
           const found = cams.find((c) => c.id === pill.dataset.scam);
           if (found) {
             state.activeCamId = found.id;
-            flyCamera(found.pos[0], found.pos[1], found.pos[2], found.tgt[0], found.tgt[1] + 0.010, found.tgt[2], false);
+            const tgt = [found.tgt[0], found.tgt[1] + 0.010, found.tgt[2]];
+            const adj = adaptCamForOpenWindow(found.pos, tgt, 1.0);
+            flyCamera(adj[0], adj[1], adj[2], tgt[0], tgt[1], tgt[2], false);
             bottomDockEl.querySelectorAll('[data-scam]').forEach((p) => p.classList.toggle('active', p.dataset.scam === found.id));
           }
         });
@@ -1274,18 +1602,17 @@ function renderBottomDock() {
       return;
     }
 
-    // 4B: INGREDIENT BREAKDOWN («Разобрать ингредиенты»)
+    // 4B: DEDICATED INGREDIENT INSPECTION («Ингредиенты крупно»)
     if (state.layerSubView === 'ingredients') {
       if (layer.hasProcesses) {
-        // 3D 8-Bowl Walnut Board for Coconut Sponge
         bottomDockEl.innerHTML = `
           <div class="cz-layer-card">
             <div class="cz-lc-top">
               <div class="cz-lc-title-wrap">
                 <span class="cz-lc-dot" style="background:${layer.accent}"></span>
-                <strong class="cz-lc-name">3D-мизансцена · ${layer.ingredients.length} продуктов</strong>
+                <strong class="cz-lc-name">3D-доска ингредиентов · ${layer.ingredients.length} продуктов</strong>
               </div>
-              <span class="cz-lc-meta-pill">${state.soloIngIdx >= 0 ? 'Тапни повторно, чтобы вернуть всю доску' : 'Тапни на чашу или карточку для 360°-осмотра'}</span>
+              <span class="cz-lc-meta-pill">${state.soloIngIdx >= 0 ? 'Тапни повторно, чтобы вернуть всю доску' : 'Тапни на чашу для осмотра 360°'}</span>
             </div>
             <div class="cz-ing-grid">
               ${layer.ingredients.map((ing, i) => `
@@ -1301,7 +1628,7 @@ function renderBottomDock() {
             <div class="cz-lc-actions">
               <button class="cz-dock-btn" id="cz-ing-back" type="button">${ICONS.arrowLeft}<span>К слою</span></button>
               ${state.soloIngIdx >= 0 ? `<button class="cz-dock-btn" id="cz-ing-all" type="button"><span>Показать все 8 чаш</span></button>` : ''}
-              <button class="cz-dock-btn primary" id="cz-ing-gocook" type="button">${ICONS.chef}<span>Начать готовить (Взбивание) →</span></button>
+              <button class="cz-dock-btn primary" id="cz-ing-gocook" type="button">${ICONS.chef}<span>Перейти к поэтапной готовке →</span></button>
             </div>
           </div>
         `;
@@ -1331,7 +1658,6 @@ function renderBottomDock() {
         return;
       }
 
-      // Interactive Tap-to-Weigh Checklist for Layers 02..07
       const set = state.checkedIngs[layer.id] || (state.checkedIngs[layer.id] = new Set());
       const doneCount = set.size;
       const allDone = doneCount === layer.ingredients.length;
@@ -1362,7 +1688,7 @@ function renderBottomDock() {
           </div>
           <div class="cz-lc-actions">
             <button class="cz-dock-btn" id="cz-ing-back" type="button">${ICONS.arrowLeft}<span>К слою</span></button>
-            <button class="cz-dock-btn primary" id="cz-ing-gocook" type="button">${ICONS.chef}<span>Перейти к приготовлению (${layer.steps.length} ${ruPlural(layer.steps.length, ['шаг', 'шага', 'шагов'])}) →</span></button>
+            <button class="cz-dock-btn primary" id="cz-ing-gocook" type="button">${ICONS.chef}<span>Готовить по этапам (${layer.steps.length} ${ruPlural(layer.steps.length, ['шаг', 'шага', 'шагов'])}) →</span></button>
           </div>
         </div>
       `;
@@ -1384,65 +1710,156 @@ function renderBottomDock() {
       return;
     }
 
-    // 4C: STEP-BY-STEP COOKING («Приготовить» — 3D Animated on Sponge, Guided 3D-Angle Cards on Layers 02..07)
+    // ── 4C: SPACIOUS 2-COLUMN TECHCARD & STEP-BY-STEP COOKING WORKSPACE ──
     const idx = state.activeStepIdx;
     const total = layer.steps.length;
     const step = layer.steps[idx];
+    const chkSet = state.checkedIngs[layer.id] || (state.checkedIngs[layer.id] = new Set());
+    const allIngChecked = chkSet.size === layer.ingredients.length;
+    const usedSet = new Set(step.usedIngs || []);
+    const highlightSubset = usedSet.size > 0 && usedSet.size < layer.ingredients.length;
 
-    if (layer.hasProcesses) {
-      const cams = step.cameras || [];
-      const initPhase = (step.phases && step.phases[0] && step.phases[0].label) || step.title;
-      bottomDockEl.innerHTML = `
-        <div class="cz-layer-card">
+    const nextStep = idx < total - 1 ? layer.steps[idx + 1] : null;
+    const nextStage = getNextRoadmapStage(layer.id);
+    const prevStage = getPrevRoadmapStage(layer.id);
+    const cams = step.cameras || [];
+    const initPhase = (step.phases && step.phases[0] && step.phases[0].label) || step.title;
+
+    bottomDockEl.innerHTML = `
+      <div class="cz-cook-sheet">
+        <div class="cz-cs-toprow">
           <div class="cz-step-pills-row">
             ${layer.steps.map((s, i) => `
-              <button class="cz-step-pill ${i === idx ? 'active' : (i < idx ? 'done' : '')}" data-pstep="${i}" type="button">
-                ${i < idx ? `✓ ${s.tag}` : `${s.num} · ${s.tag}`}
+              <button class="cz-step-pill ${i === idx ? 'active' : (i < idx ? 'done' : '')}" data-cstep="${i}" type="button">
+                ${i < idx ? `✓ ${s.num} · ${s.tag}` : `${s.num} · ${s.tag}`}
               </button>
             `).join('')}
           </div>
-
-          <div class="cz-lc-top">
-            <div class="cz-lc-title-wrap">
-              <span class="cz-lc-num">Этап ${step.num} / 0${total}</span>
-              <strong class="cz-lc-name">${step.title}</strong>
+          ${cams.length ? `
+            <div class="cam-pills">
+              ${cams.map((cm) => `<button class="cam-pill ${state.activeCamId === cm.id ? 'active' : ''}" data-cam="${cm.id}" type="button">${cm.label}</button>`).join('')}
             </div>
-            ${cams.length ? `
-              <div class="cam-pills">
-                ${cams.map((cm) => `<button class="cam-pill ${state.activeCamId === cm.id ? 'active' : ''}" data-cam="${cm.id}" type="button">${cm.label}</button>`).join('')}
+          ` : `<span class="cz-lc-meta-pill">${layer.weightOut || layer.badge} · ${layer.cost}</span>`}
+        </div>
+
+        <div class="cz-cs-grid">
+          <!-- Левая колонка: всегда доступная техкарта и граммовки слоя -->
+          <div class="cz-cs-techcard">
+            <div class="cz-cst-head">
+              <small>ТЕХКАРТА СЛОЯ · ${chkSet.size}/${layer.ingredients.length}</small>
+              <button class="cz-cst-checkall" id="cz-tc-checkall" type="button">${allIngChecked ? 'Сброс' : '✓ Отметить все'}</button>
+            </div>
+            <div class="cz-cst-list">
+              ${layer.ingredients.map((ing, i) => {
+                const isChk = chkSet.has(i);
+                const inThisStep = highlightSubset && usedSet.has(i);
+                const isSolo = layer.hasProcesses && idx === 0 && state.soloIngIdx === i;
+                return `
+                  <button class="cz-cst-row ${isChk ? 'checked' : ''} ${inThisStep && !isChk ? 'in-step' : ''} ${isSolo ? 'solo-active' : ''}" data-tc-ing="${i}" title="${ing.note || ''}" type="button">
+                    <span class="cz-cst-left">
+                      <span class="cz-check-circle">✓</span>
+                      <span class="cz-cst-name">${ing.name}</span>
+                    </span>
+                    <span class="cz-cst-wt">${ing.amount}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Правая колонка: крупное понятное описание текущего шага + ориентир + переход -->
+          <div class="cz-cs-main">
+            <div>
+              <div class="cz-csm-meta">
+                <span class="cz-csm-stepnum">Шаг ${step.num} из 0${total}</span>
+                ${(step.regime || []).map((rg) => `<span class="cz-regime-pill">${rg}</span>`).join('')}
+              </div>
+              <h3 class="cz-csm-title" style="margin-top:4px">${step.title}</h3>
+              <p class="cz-csm-text" style="margin-top:4px">${step.text || layer.summary}</p>
+            </div>
+
+            ${step.tip ? `<div class="cz-csm-tip"><i>✦</i><span>${step.tip}</span></div>` : ''}
+
+            ${layer.hasProcesses ? `
+              <div class="cz-csm-timeline">
+                <button class="play-toggle" id="b-play" type="button" title="Пауза / Воспроизведение">${state.paused ? ICONS.play : ICONS.pause}</button>
+                <div class="scrubber-col">
+                  <div class="scrubber-meta">
+                    <span class="phase-caption" id="b-phase-caption">${initPhase}</span>
+                    <span class="phase-pct" id="b-phase-pct">0%</span>
+                  </div>
+                  <input class="atelier-range" id="b-scrubber" type="range" min="0" max="1000" value="0" />
+                </div>
+                <button class="cz-icon-close" id="b-replay" type="button" title="Повторить анимацию">${ICONS.replay}</button>
               </div>
             ` : ''}
-          </div>
-          ${step.text ? `<p class="cz-lc-desc">${step.text}</p>` : ''}
 
-          <div class="timeline-bar" style="min-width:0;padding-bottom:6px">
-            <button class="play-toggle" id="b-play" type="button" title="Пауза / Воспроизведение">${state.paused ? ICONS.play : ICONS.pause}</button>
-            <div class="scrubber-col">
-              <div class="scrubber-meta">
-                <span class="phase-caption" id="b-phase-caption">${initPhase}</span>
-                <span class="phase-pct" id="b-phase-pct">0%</span>
-              </div>
-              <input class="atelier-range" id="b-scrubber" type="range" min="0" max="1000" value="0" />
+            <div class="cz-csm-actions">
+              <button class="cz-dock-btn" id="cz-cs-prev" type="button">
+                ${ICONS.arrowLeft}
+                <span>${idx > 0 ? 'Шаг назад' : (prevStage ? `Этап ${prevStage.num}` : 'К слою')}</span>
+              </button>
+              ${nextStep
+                ? `<button class="cz-dock-btn primary" id="cz-cs-next" type="button">
+                    <span>Дальше: Шаг ${nextStep.num} · ${nextStep.tag}</span>
+                    ${ICONS.arrowRight}
+                  </button>`
+                : (nextStage
+                  ? `<button class="cz-dock-btn sage" id="cz-cs-next-stage" type="button">
+                      <span>✓ Слой готов · К Этапу ${nextStage.num}: ${nextStage.title}</span>
+                      ${ICONS.arrowRight}
+                    </button>`
+                  : `<button class="cz-dock-btn sage" id="cz-cs-finish-all" type="button">
+                      <span>✓ Готово · К собранному торту</span>
+                    </button>`)}
             </div>
-            <button class="cz-icon-close" id="b-replay" type="button" title="Повторить анимацию">${ICONS.replay}</button>
-          </div>
-
-          <div class="cz-lc-actions">
-            <button class="cz-dock-btn" id="b-prev" type="button">${ICONS.arrowLeft}<span>${idx === 0 ? 'К слою' : 'Шаг назад'}</span></button>
-            ${idx < total - 1
-              ? `<button class="cz-dock-btn primary" id="b-next" type="button"><span>Следующий этап</span>${ICONS.arrowRight}</button>`
-              : `<button class="cz-dock-btn sage" id="b-finish" type="button"><span>✓ Бисквит готов · К торту</span></button>`}
           </div>
         </div>
-      `;
+      </div>
+    `;
 
+    // Bind Step Pills
+    bottomDockEl.querySelectorAll('[data-cstep]').forEach((b) => {
+      b.addEventListener('click', () => openLayerCooking(layer.id, Number(b.dataset.cstep)));
+    });
+
+    // Bind Techcard Ingredient Checkboxes (+ 3D hover highlight on Sponge Step 01!)
+    bottomDockEl.querySelectorAll('[data-tc-ing]').forEach((row) => {
+      const i = Number(row.dataset.tcIng);
+      row.addEventListener('mouseenter', () => {
+        if (layer.hasProcesses && idx === 0 && activeStepController && activeStepController.highlightIngredient) {
+          activeStepController.highlightIngredient(i);
+        }
+      });
+      row.addEventListener('mouseleave', () => {
+        if (layer.hasProcesses && idx === 0 && activeStepController && activeStepController.highlightIngredient) {
+          activeStepController.highlightIngredient(-1);
+        }
+      });
+      row.addEventListener('click', () => {
+        if (chkSet.has(i)) chkSet.delete(i);
+        else chkSet.add(i);
+        renderBottomDock();
+      });
+    });
+
+    bottomDockEl.querySelector('#cz-tc-checkall').addEventListener('click', () => {
+      if (allIngChecked) chkSet.clear();
+      else layer.ingredients.forEach((_, i) => chkSet.add(i));
+      renderBottomDock();
+    });
+
+    // Auto-scroll left techcard list so active .in-step ingredients (e.g. Step 03 flour/coconut/TiO2) are always visible!
+    const firstActiveRow = bottomDockEl.querySelector('.cz-cst-row.in-step');
+    if (firstActiveRow) {
+      firstActiveRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    // Bind 3D Timeline Controls when on Sponge 3D Process Step
+    if (layer.hasProcesses) {
       scrubberInputEl = bottomDockEl.querySelector('#b-scrubber');
       phaseCaptionEl = bottomDockEl.querySelector('#b-phase-caption');
       phasePctEl = bottomDockEl.querySelector('#b-phase-pct');
-
-      bottomDockEl.querySelectorAll('[data-pstep]').forEach((b) => {
-        b.addEventListener('click', () => openSponge3DStep(Number(b.dataset.pstep), 'cook'));
-      });
 
       const playBtn = bottomDockEl.querySelector('#b-play');
       playBtn.addEventListener('click', () => {
@@ -1455,7 +1872,6 @@ function renderBottomDock() {
         const p01 = Number(e.target.value) / 1000;
         if (activeStepController && activeStepController.setProgress) {
           activeStepController.setProgress(p01);
-          calloutsLayer.style.display = 'block';
         }
         updateTimelineHUD(p01);
       });
@@ -1465,18 +1881,8 @@ function renderBottomDock() {
         playBtn.innerHTML = ICONS.pause;
         if (activeStepController && activeStepController.replay) {
           activeStepController.replay();
-          calloutsLayer.style.display = 'block';
         }
       });
-
-      bottomDockEl.querySelector('#b-prev').addEventListener('click', () => {
-        if (idx === 0) openLayerOverview(layer.id);
-        else openSponge3DStep(idx - 1, 'cook');
-      });
-      const nextBtn = bottomDockEl.querySelector('#b-next');
-      if (nextBtn) nextBtn.addEventListener('click', () => openSponge3DStep(idx + 1, 'cook'));
-      const finBtn = bottomDockEl.querySelector('#b-finish');
-      if (finBtn) finBtn.addEventListener('click', () => openCakeMode());
 
       bottomDockEl.querySelectorAll('[data-cam]').forEach((pill) => {
         pill.addEventListener('click', () => {
@@ -1484,60 +1890,39 @@ function renderBottomDock() {
           const found = cams.find((c) => c.id === cid);
           if (found) {
             state.activeCamId = cid;
-            const w = canvasContainer.clientWidth || window.innerWidth;
-            const h = canvasContainer.clientHeight || window.innerHeight;
-            const pull = (w / Math.max(1, h)) < 1.05 ? 1.19 : 1.0;
-            const px = found.tgt[0] + (found.pos[0] - found.tgt[0]) * pull;
-            const py = found.tgt[1] + (found.pos[1] - found.tgt[1]) * pull;
-            const pz = found.tgt[2] + (found.pos[2] - found.tgt[2]) * pull;
-            flyCamera(px, py, pz, ...found.tgt, false);
+            const adj = adaptCamForOpenWindow(found.pos, found.tgt, 1.04);
+            flyCamera(adj[0], adj[1], adj[2], ...found.tgt, false);
             bottomDockEl.querySelectorAll('[data-cam]').forEach((p) => p.classList.toggle('active', p.dataset.cam === cid));
           }
         });
       });
-      return;
     }
 
-    // Guided Interactive Chef Stepper for Layers 02..07
-    bottomDockEl.innerHTML = `
-      <div class="cz-layer-card">
-        <div class="cz-step-pills-row">
-          ${layer.steps.map((s, i) => `
-            <button class="cz-step-pill ${i === idx ? 'active' : (i < idx ? 'done' : '')}" data-gstep="${i}" type="button">
-              ${i < idx ? `✓ ${s.tag}` : `${s.num} · ${s.tag}`}
-            </button>
-          `).join('')}
-        </div>
-        <div class="cz-lc-top">
-          <div class="cz-lc-title-wrap">
-            <span class="cz-lc-num">Шаг ${step.num} / 0${total}</span>
-            <strong class="cz-lc-name">${step.title}</strong>
-          </div>
-          <span class="cz-lc-meta-pill">${layer.weightOut || layer.badge}</span>
-        </div>
-        <p class="cz-lc-desc">${step.text || layer.summary}</p>
-        <div class="cz-lc-actions">
-          <button class="cz-dock-btn" id="cz-ck-prev" type="button">${ICONS.arrowLeft}<span>${idx === 0 ? 'К слою' : 'Назад'}</span></button>
-          <button class="cz-dock-btn" id="cz-ck-ing" type="button">${ICONS.bowl}<span>Граммовки</span></button>
-          ${idx < total - 1
-            ? `<button class="cz-dock-btn primary" id="cz-ck-next" type="button"><span>Следующий шаг</span>${ICONS.arrowRight}</button>`
-            : `<button class="cz-dock-btn sage" id="cz-ck-done" type="button"><span>✓ Слой готов · К торту</span></button>`}
-        </div>
-      </div>
-    `;
+    // Bind Prev / Next Step / Next Cake Stage Progression
+    bottomDockEl.querySelector('#cz-cs-prev').addEventListener('click', () => {
+      if (idx > 0) openLayerCooking(layer.id, idx - 1);
+      else if (prevStage) launchRoadmapStage(prevStage.id, 0);
+      else openLayerOverview(layer.id);
+    });
 
-    bottomDockEl.querySelectorAll('[data-gstep]').forEach((b) => {
-      b.addEventListener('click', () => openLayerCooking(layer.id, Number(b.dataset.gstep)));
-    });
-    bottomDockEl.querySelector('#cz-ck-prev').addEventListener('click', () => {
-      if (idx === 0) openLayerOverview(layer.id);
-      else openLayerCooking(layer.id, idx - 1);
-    });
-    bottomDockEl.querySelector('#cz-ck-ing').addEventListener('click', () => openLayerIngredients(layer.id));
-    const nxt = bottomDockEl.querySelector('#cz-ck-next');
-    if (nxt) nxt.addEventListener('click', () => openLayerCooking(layer.id, idx + 1));
-    const dn = bottomDockEl.querySelector('#cz-ck-done');
-    if (dn) dn.addEventListener('click', () => openCakeMode());
+    const nxtBtn = bottomDockEl.querySelector('#cz-cs-next');
+    if (nxtBtn) nxtBtn.addEventListener('click', () => openLayerCooking(layer.id, idx + 1));
+
+    const nxtStageBtn = bottomDockEl.querySelector('#cz-cs-next-stage');
+    if (nxtStageBtn && nextStage) {
+      nxtStageBtn.addEventListener('click', () => {
+        state.completedStages.add(layer.id);
+        launchRoadmapStage(nextStage.id, 0);
+      });
+    }
+
+    const finAllBtn = bottomDockEl.querySelector('#cz-cs-finish-all');
+    if (finAllBtn) {
+      finAllBtn.addEventListener('click', () => {
+        state.completedStages.add(layer.id);
+        openCakeMode();
+      });
+    }
   }
 }
 
@@ -1616,7 +2001,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
       hoverPillEl.style.left = `${e.clientX - rect.left}px`;
       hoverPillEl.style.top = `${e.clientY - rect.top}px`;
       hoverPillTitle.textContent = layerObj ? `${layerObj.num} · ${layerObj.name}` : hit.label;
-      hoverPillSub.textContent = 'Изолировать 3D-слой · ингредиенты и приготовление';
+      hoverPillSub.textContent = 'Открыть слой · техкарта и приготовление по этапам';
       hoverPillEl.classList.add('visible');
       canvasContainer.classList.add('pointer-hit');
       state.highlightedLayerId = hit.layerId;
@@ -1693,7 +2078,7 @@ promoDirector = createKeynotePromoDirector({
   },
   onExitToInteractive() {
     scene.background = null;
-    updateCameraViewportOffset();
+    updateCameraViewportOffset(true);
     openCakeMode();
   },
 });
@@ -1723,7 +2108,7 @@ window.addEventListener('keydown', (e) => {
       closeAllDrawers();
       return;
     }
-    if (state.mode === 'layer' && state.layerSubView !== 'overview') {
+    if (state.mode === 'layer' && state.layerSubView === 'ingredients') {
       openLayerOverview(state.activeLayerId);
       return;
     }
@@ -1737,17 +2122,18 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-window.addEventListener('resize', updateCameraViewportOffset);
-window.addEventListener('orientationchange', () => setTimeout(updateCameraViewportOffset, 120));
+window.addEventListener('resize', () => updateCameraViewportOffset(true));
+window.addEventListener('orientationchange', () => setTimeout(() => updateCameraViewportOffset(true), 120));
 if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', updateCameraViewportOffset);
+  window.visualViewport.addEventListener('resize', () => updateCameraViewportOffset(true));
 }
 if (typeof ResizeObserver !== 'undefined') {
-  const dockRo = new ResizeObserver(() => updateCameraViewportOffset());
+  const dockRo = new ResizeObserver(() => updateCameraViewportOffset(false));
   if (bottomDockEl) dockRo.observe(bottomDockEl);
   if (topbarEl) dockRo.observe(topbarEl);
+  if (cakeRailEl) dockRo.observe(cakeRailEl);
 }
-updateCameraViewportOffset();
+updateCameraViewportOffset(true);
 
 const clock = new THREE.Clock();
 const tmpV = new THREE.Vector3();
@@ -1763,6 +2149,21 @@ function animate() {
     globalSunDirView.value.copy(KEY_POS).normalize().transformDirection(camera.matrixWorldInverse);
     renderer.render(scene, camera);
     return;
+  }
+
+  // Smooth glide of 3D stage lift/offset when entering or leaving Guided Cooking Mode!
+  const dxOff = viewOffsetGoal.x - viewOffsetCur.x;
+  const dyOff = viewOffsetGoal.y - viewOffsetCur.y;
+  if (Math.abs(dxOff) > 0.25 || Math.abs(dyOff) > 0.25) {
+    const kOff = Math.min(1, dt * 11.0);
+    viewOffsetCur.x += dxOff * kOff;
+    viewOffsetCur.y += dyOff * kOff;
+    if (Math.abs(viewOffsetGoal.x - viewOffsetCur.x) <= 0.25) viewOffsetCur.x = viewOffsetGoal.x;
+    if (Math.abs(viewOffsetGoal.y - viewOffsetCur.y) <= 0.25) viewOffsetCur.y = viewOffsetGoal.y;
+    const w = canvasContainer.clientWidth || window.innerWidth;
+    const h = canvasContainer.clientHeight || window.innerHeight;
+    camera.setViewOffset(w, h, Math.round(viewOffsetCur.x), Math.round(viewOffsetCur.y), w, h);
+    camera.updateProjectionMatrix();
   }
 
   if (camGoal.active) {

@@ -346,6 +346,7 @@ export function upgradeIngredientOrProcessScene(gltf, maxAniso, dynamicUniforms 
         return new THREE.MeshPhysicalMaterial({
           color: new THREE.Color(matName.includes('BrassRim') ? '#c9a463' : '#d8b46a'),
           roughness: 0.24, metalness: 0.88, clearcoat: 0.40, clearcoatRoughness: 0.16, envMapIntensity: 1.32,
+          polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5,
         });
       }
 
